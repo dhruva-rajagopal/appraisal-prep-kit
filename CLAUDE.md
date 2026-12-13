@@ -94,7 +94,7 @@ The example changes with the selected track.
    The at-least-3 rule still applies.
 6. **Appreciation:** quarter, from (role, name optional), for what, evidence.
 7. **People:** mentoring, hiring or knowledge sharing: when, who (role or count), how, result.
-8. **Learning:** certifications (name, date), skills learned and where they were applied.
+8. **Learning:** certifications (name, date, evidence: credential ID or link), skills learned and where they were applied.
 9. **One miss and what changed.**
 10. **Next year:** goals, certifications planned, role aspiration.
 
