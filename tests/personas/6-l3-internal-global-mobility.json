@@ -1,0 +1,142 @@
+{
+  "id": "6-l3-internal-global-mobility",
+  "persona": "L3 Internal: Global Mobility & Immigration",
+  "fictional": true,
+  "notes": "Internal Functions track, Global Mobility sub-function. Fiscal year starts in October. Form sections pasted one per line. One appreciation has no quarter and no evidence. Client names masked. Formal tone.",
+  "input": {
+    "profile": {
+      "name": "Sana Whitlock",
+      "roleTitle": "Global Mobility Lead",
+      "track": "internal",
+      "subFunction": "global-mobility",
+      "level": "L3",
+      "periodStartMonth": 10
+    },
+    "form": {
+      "useStandardSections": false,
+      "sectionsText": "Service delivery 40%\nCompliance 30%\nStakeholder experience 20%\nTeam development 10%"
+    },
+    "preferences": { "mentionClientNames": "no", "tone": "formal", "length": "standard" },
+    "contributions": [
+      {
+        "quarter": "Q1",
+        "what": "Set up a visa readiness checklist with delivery managers before staff are proposed to clients.",
+        "situation": "Staff were proposed for client roles before their visa eligibility was checked.",
+        "result": "Visa refusals fell from 9 to 2 in the following two quarters.",
+        "evidence": "Visa case tracker, Q1 to Q3"
+      },
+      {
+        "quarter": "Q1",
+        "what": "Moved visa case tracking from email to a shared case tool.",
+        "result": "Average visa turnaround fell from 34 to 21 days.",
+        "evidence": "Case tool report, December"
+      },
+      {
+        "quarter": "Q1",
+        "what": "Handled the urgent move of 14 engineers to support the Copperleaf Health programme abroad.",
+        "result": "All 14 arrived before the programme start date.",
+        "evidence": "Mobility dashboard, November; programme manager email, 2 Dec"
+      },
+      {
+        "quarter": "Q2",
+        "what": "Closed all open findings from the internal immigration compliance audit.",
+        "result": "7 of 7 findings closed, 3 weeks before the deadline.",
+        "evidence": "Audit closure report, 28 Feb"
+      },
+      {
+        "quarter": "Q2",
+        "what": "Wrote a one-page guide for employees on dependant visas.",
+        "result": "Dependant visa queries fell by about half.",
+        "evidence": ""
+      },
+      {
+        "quarter": "Q3",
+        "what": "Negotiated a new service agreement with the external immigration law firm.",
+        "result": "Cost per case fell 16%; turnaround commitment cut from 10 to 7 working days.",
+        "evidence": "Signed service agreement, 15 May; procurement savings log"
+      },
+      {
+        "quarter": "Q3",
+        "what": "Ran monthly mobility forecasting with delivery heads for the next 2 quarters of demand.",
+        "result": "Approval rate for visas filed on time rose from 82% to 94%.",
+        "evidence": "Forecast workbook; visa approval report, June"
+      },
+      {
+        "quarter": "Q4",
+        "what": "Led the response to a sudden policy change on work permits in one destination country.",
+        "result": "No assignment was interrupted; 23 employees moved to the new permit type.",
+        "evidence": "Policy change briefing, 8 Jul; case tracker"
+      },
+      {
+        "quarter": "Q4",
+        "what": "Introduced an employee satisfaction survey at the end of each visa case.",
+        "result": "First survey score 4.4 out of 5 across 60 responses.",
+        "evidence": ""
+      }
+    ],
+    "appreciation": [
+      {
+        "quarter": "Q3",
+        "from": "Programme manager, healthcare programme",
+        "forWhat": "Getting 14 engineers on site on time",
+        "evidence": "Email, 2 Dec"
+      },
+      {
+        "quarter": "",
+        "from": "Head of HR",
+        "forWhat": "Calm handling of the work permit change",
+        "evidence": ""
+      }
+    ],
+    "people": [
+      {
+        "when": "Q3",
+        "who": "2 mobility specialists",
+        "how": "Trained them to handle complex cases without review",
+        "result": "Both now sign off cases independently"
+      },
+      {
+        "when": "Whole year",
+        "who": "Delivery managers (about 40)",
+        "how": "Quarterly briefings on visa timelines",
+        "result": "Fewer last-minute mobility requests"
+      }
+    ],
+    "learning": {
+      "certifications": [{ "name": "Global mobility specialist certificate", "date": "Mar 2026" }],
+      "skills": [{ "skill": "Workforce demand forecasting", "appliedWhere": "Monthly mobility forecast" }]
+    },
+    "miss": {
+      "what": "Two dependant visa cases ran late because I did not track them separately.",
+      "changed": "Dependant cases now have their own queue and weekly review."
+    },
+    "nextYear": {
+      "goals": [
+        "Cut average visa turnaround from 21 to 15 days by Q3",
+        "Keep audit findings at zero for the full year"
+      ],
+      "certifications": ["Advanced immigration compliance course, Q2"],
+      "aspiration": "Head of global mobility"
+    }
+  },
+  "expect": {
+    "levelEmphasis": "developing people",
+    "trackMetric": "visa turnaround and approval rate",
+    "subFunctionName": "Global Mobility & Immigration (Visa)",
+    "subFunctionFocus": "Visa turnaround time",
+    "quarterMonths": { "Q1": "Oct–Dec", "Q4": "Jul–Sep" },
+    "missingEvidence": ["Q2-C2", "Q4-C2", "Y-A1"],
+    "emptyQuarters": [],
+    "evidenceCount": { "withEvidence": 8, "total": 11 },
+    "masking": true,
+    "clientNames": ["Copperleaf Health"],
+    "budgets": [
+      { "name": "Service delivery", "words": 120 },
+      { "name": "Compliance", "words": 90 },
+      { "name": "Stakeholder experience", "words": 60 },
+      { "name": "Team development", "words": 40 }
+    ],
+    "weightWarning": false,
+    "noInputBlocks": []
+  }
+}

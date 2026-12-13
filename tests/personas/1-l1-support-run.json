@@ -1,0 +1,114 @@
+{
+  "id": "1-l1-support-run",
+  "persona": "L1 Support & Run",
+  "fictional": true,
+  "notes": "Fiscal year starts in April. Q4 has no input. Client names masked. Standard sections.",
+  "input": {
+    "profile": {
+      "name": "Tomasz Reyes",
+      "roleTitle": "Support Engineer",
+      "track": "support-run",
+      "level": "L1",
+      "periodStartMonth": 4
+    },
+    "form": { "useStandardSections": true },
+    "preferences": { "mentionClientNames": "no", "tone": "plain", "length": "short" },
+    "contributions": [
+      {
+        "quarter": "Q1",
+        "what": "Took over first-line monitoring for Larkspur Retail's order platform after a two-week handover.",
+        "result": "Handled 212 alerts in Q1 with no missed SLA.",
+        "evidence": "Monitoring report, June"
+      },
+      {
+        "quarter": "Q1",
+        "what": "Wrote 9 runbooks for the most common alerts.",
+        "result": "New joiners now resolve these alerts without escalating.",
+        "evidence": ""
+      },
+      {
+        "quarter": "Q2",
+        "what": "Automated the nightly batch restart that used to page on-call.",
+        "situation": "The restart failed twice a week and woke the on-call engineer.",
+        "result": "Night pages fell from 14 a month to 2.",
+        "evidence": "Change ticket CHG-20417; on-call report, September"
+      },
+      {
+        "quarter": "Q2",
+        "what": "Joined the weekend on-call rota.",
+        "result": "Covered 6 weekends and handled 23 incidents.",
+        "evidence": "On-call rota and incident log, Q2"
+      },
+      {
+        "quarter": "Q3",
+        "what": "Found the root cause of repeated disk-full incidents on the reporting servers.",
+        "result": "Recurring incident closed; no repeat in 10 weeks.",
+        "evidence": "Problem record PRB-0882"
+      },
+      {
+        "quarter": "Q3",
+        "what": "Helped migrate the monitoring dashboards to the new tool.",
+        "result": "",
+        "evidence": ""
+      }
+    ],
+    "appreciation": [
+      {
+        "quarter": "Q2",
+        "from": "Service delivery manager",
+        "forWhat": "Cutting night pages for the whole team",
+        "evidence": "Team chat message, 2 Sep"
+      },
+      {
+        "quarter": "Q3",
+        "from": "Client operations lead",
+        "forWhat": "Quick fix during the year-end change freeze",
+        "evidence": ""
+      }
+    ],
+    "people": [
+      {
+        "when": "Q3",
+        "who": "1 new joiner",
+        "how": "Shadowing on alerts for 4 weeks",
+        "result": "Now covers the day shift alone"
+      }
+    ],
+    "learning": {
+      "certifications": [{ "name": "ITIL 4 Foundation", "date": "Aug 2026" }],
+      "skills": [{ "skill": "Bash scripting", "appliedWhere": "Batch restart automation" }]
+    },
+    "miss": {
+      "what": "Missed the SLA on one P2 incident in Q1 because I escalated late.",
+      "changed": "I now escalate any P2 after 30 minutes without progress."
+    },
+    "nextYear": {
+      "goals": [
+        "Cut MTTR for P3 incidents from 6 h to 4 h by Q3",
+        "Automate 3 more manual health checks by Q2"
+      ],
+      "certifications": ["Certified Kubernetes Administrator, Q3"],
+      "aspiration": "Second-line support engineer"
+    }
+  },
+  "expect": {
+    "levelEmphasis": "learning speed",
+    "trackMetric": "MTTR",
+    "quarterMonths": { "Q1": "Apr–Jun", "Q4": "Jan–Mar" },
+    "missingEvidence": ["Q1-C2", "Q3-C2", "Q3-A1"],
+    "emptyQuarters": ["Q4"],
+    "evidenceCount": { "withEvidence": 5, "total": 8 },
+    "masking": true,
+    "clientNames": ["Larkspur Retail"],
+    "budgets": [
+      { "name": "Key results", "words": 50 },
+      { "name": "Client / stakeholder impact", "words": 50 },
+      { "name": "Innovation & improvement", "words": 50 },
+      { "name": "People & collaboration", "words": 50 },
+      { "name": "Learning & growth", "words": 50 },
+      { "name": "Next year goals", "words": 50 }
+    ],
+    "weightWarning": false,
+    "noInputBlocks": []
+  }
+}

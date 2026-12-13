@@ -1,0 +1,190 @@
+# Appraisal Prep Kit: project brief for Claude Code
+
+## What this is
+A free, browser-only web page that helps any employee prepare a crisp, evidence-based
+self-appraisal. The user answers guided questions. The page then builds a ready-to-paste
+prompt for whatever AI assistant they already use (ChatGPT, Claude, Gemini, Copilot).
+The AI returns a "30-second manager view" plus section-by-section text that matches
+their company's appraisal form.
+
+Why it exists: the author is a delivery manager who reviews 140+ appraisals a year.
+Managers do not read line by line. They read the top 3 lines first, then look for proof.
+This kit helps people give managers exactly that.
+
+## Non-negotiable rules
+1. **Evidence first.** The generated prompt must tell the AI to use only the facts given.
+   It must never invent numbers, names, dates or achievements. Any claim without
+   evidence is tagged `[add evidence]`.
+2. **Privacy.** No backend, no API calls, no analytics, no cookies, no external scripts
+   or fonts. Everything runs in the browser. A draft is saved in localStorage only when
+   the user ticks "Save draft on this device" (wrap storage in try/catch). A "Clear all"
+   button removes everything.
+3. **Generic only.** No real employer's form, branding or name anywhere (for example,
+   none of the author's real employers and clients; list kept privately). Use only fictional companies, people and clients.
+4. **Simple stack.** Plain HTML, CSS and JavaScript (ES modules). No frameworks, no build
+   step, no npm dependencies. Tests use Node's built-in test runner (`node --test`).
+5. **Accessible.** Every field has a label, the page is keyboard-usable and it works on mobile.
+6. **Tests follow the rules, not the reverse.** If a test conflicts with a rule in this
+   file, stop and ask. Never weaken a rule to make a test pass.
+
+## Folder structure
+```
+package.json                 {"type":"module"}, no dependencies, "test": "node --test"
+docs/index.html              the page (GitHub Pages serves /docs)
+docs/style.css
+docs/app.js                  UI logic only
+docs/content.js              levels, tracks, sub-functions, hints, examples, recall guide
+docs/promptBuilder.js        pure functions, no DOM: buildPrompt, wordBudgets, evidenceGaps
+docs/samples.js              fictional sample personas for the "Load sample" button
+tests/personas/*.json        6 fictional golden personas
+tests/promptBuilder.test.js
+docs/adr/001-prompt-not-api.md
+docs/adr/002-evidence-first.md
+docs/eval-results.md
+.github/workflows/ci.yml
+README.md
+```
+
+## Levels (4)
+| Level | Years | What a manager wants to see |
+|---|---|---|
+| L1 Contributor | 0–5 | Reliable delivery, quality of work, learning speed, teamwork |
+| L2 Senior / Owner | 5–10 | Owned outcomes end to end, fixed problems before being asked, helped juniors, raised quality |
+| L3 Lead | 10–15 | Team results, client or stakeholder relationship, improvements that stuck, developing people |
+| L4 Leader | 15+ | Business impact (revenue, cost, risk, growth), strategy, building leaders, organisation-wide change |
+
+## Tracks (5)
+| Track | Typical metrics and proof |
+|---|---|
+| Development / Engineering | Features shipped, defects reduced, release frequency, performance gains, automation, code reviews |
+| Architecture | Design decisions, standards adopted, cost or performance gains, risks avoided, reuse |
+| Support & Run (Operations) | SLA %, incidents handled, MTTR, recurring problems removed, automation, on-call, uptime |
+| Delivery & Management | On time and on budget, client satisfaction, escalations reduced, margin/P&L, team growth, retention |
+| Internal Functions (serving internal customers) | Time-to-hire, offer-to-join ratio, visa turnaround and approval rate, payroll accuracy, query resolution time, internal satisfaction score, audit findings closed, cost saved, policies or processes rolled out |
+
+When the Internal Functions track is selected, show a sub-function dropdown:
+HR / HR Business Partner, Talent Acquisition / Recruitment, Global Mobility & Immigration (Visa),
+Payroll & Compensation, Finance & Accounts, Legal & Compliance, Procurement & Vendor Management,
+Facilities & Administration, Internal IT / Workplace Services, Learning & Development,
+Internal Communications, Travel Desk, PMO / Quality, Other (free text).
+
+## Inputs (form order)
+Mark required fields with `*`. Every field has a short hint (ⓘ) and one example.
+The example changes with the selected track.
+
+1. **Profile:** name (optional), role title*, track*, sub-function (Internal track only),
+   level*, review period start month (fiscal years differ, so Q1–Q4 labels follow it).
+2. **Your company's form:** paste the section names and weightage (for example
+   "Delivery 40%, Quality 20%, People 20%, Learning 20%"), or tick "Use standard sections".
+   Standard sections: Key results; Client / stakeholder impact; Innovation & improvement;
+   People & collaboration; Learning & growth; Next year goals.
+3. **Preferences:** mention client names, Yes or No (No = the AI replaces names with
+   descriptions such as "a European retail client"); tone (formal or plain); length
+   (short or standard).
+4. **Recall guide:** a collapsible panel shown before the quarterly section (text below).
+5. **Contributions by quarter (Q1–Q4):** up to 3 per quarter. At least 3 in total are required.
+   Fields: What I did* (1–2 lines); Result (with a number if possible); Evidence (where it
+   is proven: email date, ticket ID, document, dashboard); optional Situation / challenge.
+6. **Appreciation:** quarter, from (role, name optional), for what, evidence.
+7. **People:** mentoring, hiring or knowledge sharing: when, who (role or count), how, result.
+8. **Learning:** certifications (name, date), skills learned and where they were applied.
+9. **One miss and what changed.**
+10. **Next year:** goals, certifications planned, role aspiration.
+
+## Recall guide text (show as written; small wording edits are fine)
+**Before you type, spend 30–45 minutes collecting. Go quarter by quarter.**
+
+Where to look:
+- **Sent mail:** filter by month. Search "completed", "delivered", "resolved", "go-live".
+- **Appreciation:** search your inbox and chats for "thank", "appreciate", "great job",
+  "kudos" and "well done".
+- **Calendar:** meetings you led or presented: reviews, demos, workshops, interviews you took.
+- **Work tools:** Jira, ServiceNow or Azure DevOps filtered to "assigned to me, resolved"
+  for each quarter; your commits and pull requests.
+- **Reports:** monthly or quarterly review decks, status reports, dashboards showing your numbers.
+- **Learning portals:** certificates and course completions.
+- **Your own notes:** 1:1 notes and last year's goals.
+
+For each item, write three things: **what** you did, the **result** (a number if you can)
+and **where the proof is**.
+Collect widely (up to 12 items). The AI will pick the strongest.
+Story tip: situation, then what you did, then the result, then the proof. One line each.
+
+Privacy: you decide whether client names appear. Follow your company's rules on what
+you paste into AI tools.
+
+## The generated prompt must contain
+- Role: "Act as an experienced people manager and writing coach who helps employees write
+  crisp, honest appraisals."
+- Reader context: the manager reviews many appraisals and reads the top 3 lines first.
+- The user's profile, the level emphasis and the track metrics.
+- All inputs grouped by quarter, in order Q1 → Q4.
+- Rules for the AI:
+  - Use only the facts provided. Never invent numbers, names, dates or achievements.
+  - Tag any claim without evidence `[add evidence]`.
+  - Mask client names when the user chose No.
+  - Impact first, active voice, no buzzwords (for example "synergy", "passionate", "rockstar").
+  - Do not repeat the same achievement across sections.
+  - If a section has no input, write "No input given". Never pad it.
+- Output format:
+  1. **30-second manager view:** exactly 3 lines: who I am and my biggest result; a second
+     key result with proof; what I will do next year.
+  2. **Section by section** in the user's form order, 3–5 bullets each. Each bullet ends
+     with `(Evidence: …)`. Word budget per section is proportional to its weightage:
+     base = 300 words × weight; minimum 40 words, maximum 150 words.
+  3. **Top 5 achievements of the year**, ranked.
+  4. **Next year goals:** specific and measurable.
+  5. **Before you submit:** every `[add evidence]` item, plus any quarter with no input.
+
+## Page features
+- "Build my prompt" → shows the prompt with **Copy** and **Download .txt** buttons.
+- Links that open ChatGPT, Claude, Gemini and Copilot in a new tab (the user pastes the prompt).
+- Evidence meter: "9 of 12 items have evidence".
+- "Load sample (fictional)" for each track.
+- "Save draft on this device" checkbox and a "Clear all" button.
+- Footer: "Runs entirely in your browser. Nothing is sent or stored by this site."
+
+## Tests (`node --test`)
+Use 6 fictional golden personas:
+1. L1 Support & Run
+2. L2 Development
+3. L3 Architecture
+4. L4 Delivery & Management
+5. L2 Internal: Talent Acquisition
+6. L3 Internal: Global Mobility & Immigration
+
+Checks:
+- The prompt includes the correct level emphasis and track metrics.
+- The no-invent rule and the `[add evidence]` rule are present.
+- Items without evidence appear in the "Before you submit" list.
+- The client-masking instruction is present when names = No and absent when names = Yes.
+- `wordBudgets` follows the formula with the 40/150 limits. Weightage that does not add
+  up to 100% gives a clear warning.
+- Quarters appear in order Q1 → Q4. An empty section produces "No input given".
+- Missing required fields give a clear error, not a broken prompt.
+- No real employer names (for example, the author's real employers and clients; list kept privately) appear in any file under docs/ or tests/.
+- docs/ contains no external script or font URLs.
+- The prompt for a full persona stays under 12,000 characters.
+
+Deliberate breaks (record each in docs/eval-results.md): remove the no-invent rule;
+break the word-budget formula; drop the masking instruction; reverse the quarter order;
+remove the `[add evidence]` tag. Each break must make at least one test fail. Revert
+after each one.
+
+## Manual AI quality check (the author does this by hand)
+Run 3 personas' prompts in 2 AI assistants. Score each output yes or no on:
+3-line manager view present; no invented numbers; sections match the form; word budgets
+roughly kept; `[add evidence]` shown where needed; masking respected.
+Record the results honestly in docs/eval-results.md, failures included.
+
+## CI
+`.github/workflows/ci.yml`: on push and pull request, run actions/setup-node (current LTS),
+then `node --test`, the employer-name check and the external-URL check. Write test counts to
+`$GITHUB_STEP_SUMMARY`. Use current action versions so there are no deprecation warnings.
+GitHub Pages serves from `main` /docs.
+
+## Definition of done
+All tests pass, CI is green with no warnings and the live page works on desktop and mobile.
+The README has a Mermaid `flowchart TD`, a levels × tracks table, a privacy section, the
+evidence rule, honest test results, a roadmap marked "(planned, not built yet)" and a
+disclaimer: "Helps you write; does not replace your company's process or your manager's judgement."

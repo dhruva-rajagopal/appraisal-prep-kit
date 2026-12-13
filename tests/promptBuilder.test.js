@@ -1,0 +1,653 @@
+// Tests for the prompt builder, run with `node --test`.
+// Each describe() block maps to one check in the Tests section of CLAUDE.md.
+// Expected phrases are written out here on purpose (not imported from the code),
+// so that deleting a rule from the code makes a test fail.
+
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  buildPrompt,
+  wordBudgets,
+  evidenceGaps,
+  evidenceMeterText,
+  parseSections,
+  quarterMonths,
+  validateInput,
+} from '../docs/promptBuilder.js';
+import { LEVELS, TRACKS, SUB_FUNCTIONS, STANDARD_SECTIONS, RECALL_GUIDE, exampleFor } from '../docs/content.js';
+import { sampleFor, SAMPLE_TRACK_IDS } from '../docs/samples.js';
+
+const THIS_FILE = fileURLToPath(import.meta.url);
+const ROOT = path.resolve(path.dirname(THIS_FILE), '..');
+const PERSONA_DIR = path.join(ROOT, 'tests', 'personas');
+
+const personas = readdirSync(PERSONA_DIR)
+  .filter((file) => file.endsWith('.json'))
+  .sort()
+  .map((file) => JSON.parse(readFileSync(path.join(PERSONA_DIR, file), 'utf8')));
+
+const clone = (value) => structuredClone(value);
+const persona = (id) => personas.find((p) => p.id.startsWith(id));
+
+// Text between two markers in the prompt.
+function between(prompt, start, end) {
+  const from = prompt.indexOf(start);
+  assert.notEqual(from, -1, `marker not found: ${start}`);
+  const to = end ? prompt.indexOf(end, from + start.length) : prompt.length;
+  assert.notEqual(to, -1, `marker not found: ${end}`);
+  return prompt.slice(from, to);
+}
+
+function build(input) {
+  const result = buildPrompt(input);
+  assert.equal(result.ok, true, `expected a prompt, got errors: ${JSON.stringify(result.errors)}`);
+  return result;
+}
+
+// ---------------------------------------------------------------------------
+
+describe('Golden personas', () => {
+  test('there are exactly the 6 personas CLAUDE.md asks for, all fictional', () => {
+    const found = personas.map((p) => `${p.input.profile.level} ${p.input.profile.track} ${p.input.profile.subFunction ?? ''}`.trim());
+    assert.deepEqual(found.sort(), [
+      'L1 support-run',
+      'L2 development',
+      'L2 internal talent-acquisition',
+      'L3 architecture',
+      'L3 internal global-mobility',
+      'L4 delivery-management',
+    ]);
+    for (const p of personas) assert.equal(p.fictional, true, `${p.id} must be marked fictional`);
+  });
+
+  test('every persona builds a prompt without errors', () => {
+    for (const p of personas) build(p.input);
+  });
+});
+
+describe('Check 1: correct level emphasis and track metrics', () => {
+  for (const p of personas) {
+    test(p.persona, () => {
+      const { prompt } = build(p.input);
+      const level = LEVELS.find((l) => l.id === p.input.profile.level);
+      const track = TRACKS.find((t) => t.id === p.input.profile.track);
+
+      assert.ok(prompt.includes(p.expect.levelEmphasis), `missing level emphasis "${p.expect.levelEmphasis}"`);
+      assert.ok(prompt.includes(p.expect.trackMetric), `missing track metric "${p.expect.trackMetric}"`);
+      assert.ok(prompt.includes(level.emphasis), 'missing the full level emphasis');
+      assert.ok(prompt.includes(track.metrics), 'missing the full track metrics');
+      assert.ok(prompt.includes(`${level.id} ${level.name}`), 'missing the level name');
+
+      for (const other of LEVELS.filter((l) => l.id !== level.id)) {
+        assert.ok(!prompt.includes(other.emphasis), `wrong level emphasis included: ${other.id}`);
+      }
+      for (const other of TRACKS.filter((t) => t.id !== track.id)) {
+        assert.ok(!prompt.includes(other.metrics), `wrong track metrics included: ${other.id}`);
+      }
+
+      if (p.expect.subFunctionName) {
+        assert.ok(prompt.includes(`Sub-function: ${p.expect.subFunctionName}`), 'missing sub-function name');
+        assert.ok(prompt.includes(p.expect.subFunctionFocus), 'missing sub-function focus metrics');
+      } else {
+        assert.ok(!prompt.includes('Sub-function:'), 'sub-function shown for a non-internal track');
+      }
+    });
+  }
+});
+
+describe('Check 2: the no-invent rule and the [add evidence] rule are present', () => {
+  for (const p of personas) {
+    test(p.persona, () => {
+      const { prompt } = build(p.input);
+      assert.ok(prompt.includes('Use only the facts I give below.'), 'missing "use only the facts"');
+      assert.ok(prompt.includes('Never invent numbers, names, dates or achievements.'), 'missing the no-invent rule');
+      assert.ok(prompt.includes('Tag any claim without evidence [add evidence].'), 'missing the [add evidence] rule');
+      assert.ok(prompt.includes('(Evidence: [add evidence])'), 'output format does not use the [add evidence] tag');
+    });
+  }
+});
+
+describe('Check 3: items without evidence appear in the "Before you submit" list', () => {
+  for (const p of personas) {
+    test(p.persona, () => {
+      const { prompt } = build(p.input);
+      const gaps = evidenceGaps(p.input);
+      assert.deepEqual(gaps.missing.map((item) => item.id), p.expect.missingEvidence);
+      assert.deepEqual(gaps.emptyQuarters, p.expect.emptyQuarters);
+      assert.equal(gaps.withEvidence, p.expect.evidenceCount.withEvidence);
+      assert.equal(gaps.total, p.expect.evidenceCount.total);
+      assert.equal(
+        evidenceMeterText(gaps),
+        `${p.expect.evidenceCount.withEvidence} of ${p.expect.evidenceCount.total} items have evidence`,
+      );
+
+      const checklist = between(prompt, '**Before you submit:**', '## My inputs');
+      assert.ok(checklist.includes('[add evidence]'), 'checklist does not ask for [add evidence] items');
+      for (const id of p.expect.missingEvidence) {
+        assert.ok(checklist.includes(`[${id}]`), `item ${id} has no evidence but is not in "Before you submit"`);
+      }
+
+      // Items that do have evidence must not be listed.
+      const listedIds = [...checklist.matchAll(/\[((?:Q[1-4]|Y)-[CAP]\d+)\]/g)].map((m) => m[1]);
+      assert.deepEqual(listedIds, p.expect.missingEvidence);
+
+      const quarters = p.expect.emptyQuarters.length > 0 ? p.expect.emptyQuarters.join(', ') : 'none';
+      assert.ok(checklist.includes(`Quarters with no input: ${quarters}.`), 'empty quarters not listed correctly');
+    });
+  }
+});
+
+describe('Check 4: client masking instruction present for names = No, absent for names = Yes', () => {
+  const hasMasking = (prompt) =>
+    prompt.includes('Mask client names') && prompt.includes('a European retail client');
+  const hasAnyMasking = (prompt) => /mask/i.test(prompt) || prompt.includes('a European retail client');
+
+  for (const p of personas) {
+    test(`${p.persona} (names = ${p.input.preferences.mentionClientNames})`, () => {
+      const { prompt } = build(p.input);
+      if (p.expect.masking) assert.ok(hasMasking(prompt), 'masking instruction missing');
+      else assert.ok(!hasAnyMasking(prompt), 'masking instruction present although names = Yes');
+    });
+  }
+
+  test('flipping the choice flips the instruction, for every persona', () => {
+    for (const p of personas) {
+      for (const [value, expected] of [['no', true], ['yes', false], [false, true], [true, false]]) {
+        const input = clone(p.input);
+        input.preferences.mentionClientNames = value;
+        const { prompt } = build(input);
+        assert.equal(hasMasking(prompt), expected, `${p.id}, names = ${value}`);
+        if (!expected) assert.ok(!hasAnyMasking(prompt), `${p.id}: leftover masking text`);
+      }
+    }
+  });
+
+  test('a missing choice defaults to masking (the safer option)', () => {
+    const input = clone(persona('2').input);
+    delete input.preferences.mentionClientNames;
+    assert.ok(hasMasking(build(input).prompt));
+  });
+});
+
+describe('Check 5: wordBudgets follows 300 × weight with 40/150 limits, and warns when weightage is not 100%', () => {
+  const words = (sections) => wordBudgets(sections).sections.map((s) => s.words);
+
+  test('base = 300 words × weight', () => {
+    assert.deepEqual(
+      words([{ name: 'A', weight: 40 }, { name: 'B', weight: 20 }, { name: 'C', weight: 20 }, { name: 'D', weight: 20 }]),
+      [120, 60, 60, 60],
+    );
+    assert.deepEqual(words([{ name: 'A', weight: 35 }, { name: 'B', weight: 25 }, { name: 'C', weight: 40 }]), [105, 75, 120]);
+  });
+
+  test('minimum 40 words', () => {
+    assert.deepEqual(
+      words([{ name: 'A', weight: 70 }, { name: 'B', weight: 10 }, { name: 'C', weight: 5 }, { name: 'D', weight: 13 }, { name: 'E', weight: 2 }]),
+      [150, 40, 40, 40, 40],
+    );
+    assert.deepEqual(words([{ name: 'A', weight: 86 }, { name: 'B', weight: 14 }]), [150, 42]);
+  });
+
+  test('maximum 150 words', () => {
+    assert.deepEqual(words([{ name: 'A', weight: 50 }, { name: 'B', weight: 50 }]), [150, 150]);
+    assert.deepEqual(words([{ name: 'A', weight: 60 }, { name: 'B', weight: 40 }]), [150, 120]);
+    assert.deepEqual(words([{ name: 'A', weight: 100 }]), [150]);
+  });
+
+  test('weightage that adds up to 100% gives no warning', () => {
+    assert.deepEqual(wordBudgets([{ name: 'A', weight: 60 }, { name: 'B', weight: 40 }]).warnings, []);
+    assert.deepEqual(wordBudgets([{ name: 'A', weight: 33.3 }, { name: 'B', weight: 33.3 }, { name: 'C', weight: 33.4 }]).warnings, []);
+  });
+
+  test('weightage that does not add up to 100% gives a clear warning', () => {
+    for (const [sections, total] of [
+      [[{ name: 'A', weight: 50 }, { name: 'B', weight: 40 }], '90%'],
+      [[{ name: 'A', weight: 70 }, { name: 'B', weight: 40 }], '110%'],
+    ]) {
+      const result = wordBudgets(sections);
+      assert.equal(result.warnings.length, 1);
+      assert.match(result.warnings[0], new RegExp(`adds up to ${total}, not 100%`));
+    }
+  });
+
+  test('sections without weights share evenly; standard sections get 50 words each', () => {
+    const result = wordBudgets(STANDARD_SECTIONS.map((name) => ({ name, weight: null })));
+    assert.deepEqual(result.sections.map((s) => s.words), [50, 50, 50, 50, 50, 50]);
+    assert.deepEqual(result.warnings, []);
+  });
+
+  test('a mix of weighted and unweighted sections is warned about', () => {
+    const result = wordBudgets([{ name: 'A', weight: 60 }, { name: 'B', weight: null }]);
+    assert.deepEqual(result.sections.map((s) => s.words), [150, 120]);
+    assert.match(result.warnings.join(' '), /no weightage/);
+  });
+
+  test('parseSections reads commas, semicolons, new lines and brackets', () => {
+    assert.deepEqual(parseSections('Delivery 40%, Quality: 20%; People (20%)\nLearning - 20'), [
+      { name: 'Delivery', weight: 40 },
+      { name: 'Quality', weight: 20 },
+      { name: 'People', weight: 20 },
+      { name: 'Learning', weight: 20 },
+    ]);
+    assert.deepEqual(parseSections('Client / stakeholder impact'), [{ name: 'Client / stakeholder impact', weight: null }]);
+  });
+
+  for (const p of personas) {
+    test(`${p.persona}: budgets, warning and prompt`, () => {
+      const result = build(p.input);
+      assert.deepEqual(result.budgets.sections.map(({ name, words: w }) => ({ name, words: w })), p.expect.budgets);
+      const hasWeightWarning = result.warnings.some((w) => w.includes('not 100%'));
+      assert.equal(hasWeightWarning, p.expect.weightWarning);
+      for (const section of p.expect.budgets) {
+        assert.ok(result.prompt.includes(`- ${section.name} (`), `section ${section.name} not in prompt`);
+        assert.ok(result.prompt.includes(`up to ${section.words} words`), `budget for ${section.name} not in prompt`);
+      }
+      // Sections keep the form's order.
+      const positions = p.expect.budgets.map((s) => result.prompt.indexOf(`   - ${s.name} (`));
+      assert.deepEqual([...positions].sort((a, b) => a - b), positions, 'sections are not in form order');
+    });
+  }
+});
+
+describe('Check 6: quarters appear in order Q1 → Q4, and an empty section produces "No input given"', () => {
+  for (const p of personas) {
+    test(`${p.persona}: quarter order`, () => {
+      const { prompt } = build(p.input);
+      const inputs = between(prompt, '## My inputs', null);
+      const positions = ['Q1', 'Q2', 'Q3', 'Q4'].map((q) => inputs.indexOf(`### ${q} (`));
+      positions.forEach((pos, i) => assert.notEqual(pos, -1, `heading for Q${i + 1} missing`));
+      assert.deepEqual([...positions].sort((a, b) => a - b), positions, 'quarters are out of order');
+
+      for (const [quarter, months] of Object.entries(p.expect.quarterMonths)) {
+        assert.ok(inputs.includes(`### ${quarter} (${months})`), `${quarter} should cover ${months}`);
+      }
+
+      // Every contribution sits under its own quarter heading.
+      for (const quarter of ['Q1', 'Q2', 'Q3', 'Q4']) {
+        const next = { Q1: '### Q2 (', Q2: '### Q3 (', Q3: '### Q4 (', Q4: '## Across the year' }[quarter];
+        const block = between(inputs, `### ${quarter} (`, next);
+        const expected = p.input.contributions.filter((c) => c.quarter === quarter).map((c) => c.what);
+        for (const what of expected) assert.ok(block.includes(what), `"${what}" not under ${quarter}`);
+      }
+    });
+  }
+
+  test('contributions entered out of order are still listed Q1 → Q4', () => {
+    const p = persona('3');
+    assert.equal(p.input.contributions[0].quarter, 'Q4', 'persona 3 should start with a Q4 item');
+    const { prompt } = build(p.input);
+    assert.ok(prompt.indexOf('[Q1-C1]', prompt.indexOf('## My inputs')) < prompt.indexOf('[Q4-C1]', prompt.indexOf('## My inputs')));
+  });
+
+  test('the "No input given" rule is in every prompt', () => {
+    for (const p of personas) {
+      assert.ok(build(p.input).prompt.includes('If a section has no input, write "No input given". Never pad it.'), p.id);
+    }
+  });
+
+  test('an empty quarter produces "No input given"', () => {
+    const { prompt } = build(persona('1').input);
+    assert.ok(prompt.includes('### Q4 (Jan–Mar)\nNo input given.'));
+  });
+
+  test('empty learning, miss and next-year sections produce "No input given"', () => {
+    for (const p of personas) {
+      const { prompt } = build(p.input);
+      for (const block of p.expect.noInputBlocks) {
+        assert.ok(prompt.includes(`${block}:\n- No input given.`), `${p.id}: ${block} should say "No input given"`);
+      }
+    }
+    const input = clone(persona('2').input);
+    input.learning = { certifications: [], skills: [] };
+    input.miss = { what: '', changed: '' };
+    input.nextYear = { goals: [], certifications: [], aspiration: '' };
+    input.people = [];
+    const { prompt } = build(input);
+    for (const block of ['People (whole year)', 'Learning', 'One miss and what changed', 'Next year']) {
+      assert.ok(prompt.includes(`${block}:\n- No input given.`), `${block} should say "No input given"`);
+    }
+  });
+
+  test('quarter labels follow the review period start month', () => {
+    assert.deepEqual(quarterMonths(1), { Q1: 'Jan–Mar', Q2: 'Apr–Jun', Q3: 'Jul–Sep', Q4: 'Oct–Dec' });
+    assert.deepEqual(quarterMonths(4), { Q1: 'Apr–Jun', Q2: 'Jul–Sep', Q3: 'Oct–Dec', Q4: 'Jan–Mar' });
+    assert.deepEqual(quarterMonths(11), { Q1: 'Nov–Jan', Q2: 'Feb–Apr', Q3: 'May–Jul', Q4: 'Aug–Oct' });
+  });
+});
+
+describe('Check 7: missing required fields give a clear error, not a broken prompt', () => {
+  const base = () => clone(persona('2').input);
+
+  function expectError(input, field, pattern) {
+    let result;
+    assert.doesNotThrow(() => { result = buildPrompt(input); });
+    assert.equal(result.ok, false, 'should not build a prompt');
+    assert.equal(result.prompt, null, 'prompt should be null, not a partial prompt');
+    const match = result.errors.find((e) => e.field === field && pattern.test(e.message));
+    assert.ok(match, `expected a ${field} error matching ${pattern}, got ${JSON.stringify(result.errors)}`);
+    for (const error of result.errors) assert.ok(error.message.length > 10, 'error messages must be readable');
+    assert.deepEqual(validateInput(input), result.errors);
+  }
+
+  test('role title', () => {
+    const input = base();
+    input.profile.roleTitle = '   ';
+    expectError(input, 'roleTitle', /Role title is required/);
+  });
+
+  test('track (missing or unknown)', () => {
+    const input = base();
+    delete input.profile.track;
+    expectError(input, 'track', /Track is required/);
+    input.profile.track = 'sales';
+    expectError(input, 'track', /not recognised/);
+  });
+
+  test('level (missing or unknown)', () => {
+    const input = base();
+    input.profile.level = '';
+    expectError(input, 'level', /Level is required/);
+    input.profile.level = 'L9';
+    expectError(input, 'level', /not recognised/);
+  });
+
+  test('at least 3 contributions in total', () => {
+    const input = base();
+    input.contributions = input.contributions.slice(0, 2);
+    expectError(input, 'contributions', /at least 3 contributions in total \(you have 2\)/);
+  });
+
+  test('blank contribution rows are ignored, so they do not count towards the 3', () => {
+    const input = base();
+    input.contributions = [...input.contributions.slice(0, 2), { quarter: 'Q3', what: ' ', result: '', evidence: '' }];
+    expectError(input, 'contributions', /you have 2/);
+  });
+
+  test('"What I did" is required for each contribution', () => {
+    const input = base();
+    input.contributions[4].what = '';
+    expectError(input, 'contributions', /Contribution 5 \(Q2\): "What I did" is required/);
+  });
+
+  test('each contribution needs a quarter, and at most 3 per quarter', () => {
+    const input = base();
+    input.contributions[0].quarter = 'Q7';
+    expectError(input, 'contributions', /choose a quarter/);
+    const crowded = base();
+    crowded.contributions[3].quarter = 'Q1';
+    expectError(crowded, 'contributions', /Q1 has 4 contributions\. The limit is 3 per quarter/);
+  });
+
+  test('"Other" sub-function needs a name', () => {
+    const input = clone(persona('5').input);
+    input.profile.subFunction = 'other';
+    expectError(input, 'subFunctionOther', /Type its name/);
+    input.profile.subFunctionOther = 'Employee wellbeing';
+    assert.ok(build(input).prompt.includes('Sub-function: Employee wellbeing'));
+  });
+
+  test('review period start month must be 1–12', () => {
+    const input = base();
+    input.profile.periodStartMonth = 13;
+    expectError(input, 'periodStartMonth', /January \(1\) to December \(12\)/);
+  });
+
+  test('no input at all', () => {
+    for (const input of [undefined, null, {}, 'text']) {
+      let result;
+      assert.doesNotThrow(() => { result = buildPrompt(input); });
+      assert.equal(result.ok, false);
+      assert.equal(result.prompt, null);
+      assert.ok(result.errors.length > 0);
+    }
+  });
+
+  test('several missing fields are all reported at once', () => {
+    const fields = new Set(buildPrompt({}).errors.map((e) => e.field));
+    for (const field of ['roleTitle', 'track', 'level', 'contributions']) assert.ok(fields.has(field), field);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Check 8: no real employer or client names in any committed file.
+// The banned terms are never written in this repo. They come from the gitignored
+// file .private/banned-terms.txt (one per line) and/or the BANNED_TERMS environment
+// variable (comma-separated, set from a CI secret). Failures report file and line
+// only, never the term, so CI logs do not leak it.
+
+function loadBannedTerms() {
+  const terms = [];
+  const listFile = path.join(ROOT, '.private', 'banned-terms.txt');
+  if (existsSync(listFile)) {
+    for (const line of readFileSync(listFile, 'utf8').split(/\r?\n/)) {
+      const term = line.trim();
+      if (term && !term.startsWith('#')) terms.push(term);
+    }
+  }
+  for (const term of (process.env.BANNED_TERMS ?? '').split(',')) {
+    if (term.trim()) terms.push(term.trim());
+  }
+  return [...new Set(terms)];
+}
+
+// Whole words only, case-insensitive: "Acme" matches "ACME." but not "Acmeville".
+function wholeWordPattern(terms) {
+  const escaped = terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'));
+  return new RegExp(`(?<![\\p{L}\\p{N}_])(?:${escaped.join('|')})(?![\\p{L}\\p{N}_])`, 'giu');
+}
+
+// Every file that is, or could be, committed: tracked plus untracked-but-not-ignored.
+function committableFiles() {
+  try {
+    const out = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    });
+    return [...new Set(out.split('\0').filter(Boolean))]
+      .map((rel) => path.join(ROOT, rel))
+      .filter((file) => existsSync(file) && statSync(file).isFile());
+  } catch {
+    // No git available: fall back to the folders CLAUDE.md names.
+    const walk = (dir) =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = path.join(dir, entry.name);
+        return entry.isDirectory() ? walk(full) : [full];
+      });
+    return ['docs', 'tests'].flatMap((dir) => (existsSync(path.join(ROOT, dir)) ? walk(path.join(ROOT, dir)) : []));
+  }
+}
+
+describe('Check 8: no real employer or client names in any committed file', () => {
+  test('whole-word, case-insensitive matching', () => {
+    const pattern = wholeWordPattern(['Zyxcorp', 'Q.R Group']);
+    const hits = (s) => (s.match(pattern) ?? []).length;
+    assert.equal(hits('Worked at ZYXCORP. Then zyxcorp again'), 2);
+    assert.equal(hits('Zyxcorporation and NewZyxcorp are fine'), 0);
+    assert.equal(hits('q.r group helped'), 1);
+    assert.equal(hits('QxR Group is a different name'), 0);
+  });
+
+  test('no banned term appears in any committed file', (t) => {
+    const terms = loadBannedTerms();
+    if (terms.length === 0) {
+      const message = 'skipped: no banned-terms list (add .private/banned-terms.txt or set BANNED_TERMS)';
+      console.log(message);
+      t.skip(message);
+      return;
+    }
+
+    const files = committableFiles().filter((file) => path.resolve(file) !== THIS_FILE);
+    assert.ok(files.length > 0, 'no files found to check');
+    const pattern = wholeWordPattern(terms);
+    const findings = [];
+    for (const file of files) {
+      const content = readFileSync(file, 'utf8');
+      if (content.includes('\0')) continue; // binary
+      content.split(/\r?\n/).forEach((line, index) => {
+        pattern.lastIndex = 0;
+        if (pattern.test(line)) findings.push(`${path.relative(ROOT, file)}:${index + 1}`);
+      });
+    }
+    assert.deepEqual(findings, [], `Banned employer or client name found at: ${findings.join(', ')}`);
+  });
+
+  test('the private list itself is gitignored', () => {
+    const ignored = readFileSync(path.join(ROOT, '.gitignore'), 'utf8').split(/\r?\n/).map((l) => l.trim());
+    assert.ok(ignored.includes('.private/'), '.private/ must be in .gitignore');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Check 9: docs/ contains no external script or font URLs.
+
+const EXTERNAL_RESOURCE_PATTERNS = [
+  { name: 'external <script src>', re: /<script\b[^>]*\bsrc\s*=\s*["']?\s*(?:https?:)?\/\//i },
+  { name: 'external <link href> (stylesheet, font or preconnect)', re: /<link\b[^>]*\bhref\s*=\s*["']?\s*(?:https?:)?\/\//i },
+  { name: 'external CSS @import', re: /@import\s+(?:url\(\s*)?["']?\s*(?:https?:)?\/\//i },
+  { name: 'external CSS url() (fonts or images)', re: /url\(\s*["']?\s*(?:https?:)?\/\//i },
+  { name: 'external JS import', re: /\bimport\b[^;'"]*?\(?\s*["']\s*(?:https?:)?\/\//i },
+  { name: 'web font service', re: /fonts\.(?:googleapis|gstatic)\.com|use\.typekit\.net|fonts\.bunny\.net/i },
+];
+
+function externalResources(content) {
+  return EXTERNAL_RESOURCE_PATTERNS.filter(({ re }) => re.test(content)).map(({ name }) => name);
+}
+
+describe('Check 9: docs/ contains no external script or font URLs', () => {
+  test('the detector catches external scripts and fonts but allows normal links', () => {
+    for (const bad of [
+      '<script src="https://cdn.example.com/x.js"></script>',
+      "<script defer src='//cdn.example.com/x.js'></script>",
+      '<link rel="stylesheet" href="https://fonts.example.com/css?family=X">',
+      '<link rel="preconnect" href="https://fonts.gstatic.com">',
+      '@import url("https://example.com/font.css");',
+      "@font-face { src: url('https://example.com/f.woff2'); }",
+      "import { x } from 'https://esm.example.com/lib.js';",
+      "const lib = await import('https://esm.example.com/lib.js');",
+    ]) {
+      assert.ok(externalResources(bad).length > 0, `not caught: ${bad}`);
+    }
+    for (const ok of [
+      '<script type="module" src="./app.js"></script>',
+      '<link rel="stylesheet" href="style.css">',
+      '<a href="https://chat.example.com" target="_blank" rel="noopener">Open</a>',
+      "import { buildPrompt } from './promptBuilder.js';",
+    ]) {
+      assert.deepEqual(externalResources(ok), [], `false alarm: ${ok}`);
+    }
+  });
+
+  test('no file in docs/ loads an external script or font', () => {
+    const walk = (dir) =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = path.join(dir, entry.name);
+        return entry.isDirectory() ? walk(full) : [full];
+      });
+    const files = walk(path.join(ROOT, 'docs')).filter((f) => /\.(html?|css|m?js|svg)$/i.test(f));
+    assert.ok(files.length > 0, 'no files found in docs/');
+    const findings = files.flatMap((file) =>
+      externalResources(readFileSync(file, 'utf8')).map((what) => `${path.relative(ROOT, file)}: ${what}`),
+    );
+    assert.deepEqual(findings, []);
+  });
+});
+
+// ---------------------------------------------------------------------------
+
+describe('Check 10: the prompt for a full persona stays under 12,000 characters', () => {
+  test('the full personas really are full (12 contributions)', () => {
+    for (const id of ['2', '4']) assert.equal(persona(id).input.contributions.length, 12, `persona ${id}`);
+  });
+
+  for (const p of personas) {
+    test(`${p.persona}`, () => {
+      const { prompt } = build(p.input);
+      assert.ok(prompt.length < 12000, `prompt is ${prompt.length} characters`);
+    });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Supporting checks: the parts CLAUDE.md says the prompt must contain, and the content files.
+
+describe('Prompt structure (from "The generated prompt must contain")', () => {
+  for (const p of personas) {
+    test(p.persona, () => {
+      const { prompt } = build(p.input);
+      for (const phrase of [
+        'Act as an experienced people manager and writing coach who helps employees write crisp, honest appraisals.',
+        'They read the top 3 lines first',
+        'Impact first, active voice, no buzzwords (for example "synergy", "passionate", "rockstar").',
+        'Do not repeat the same achievement across sections.',
+        '**30-second manager view:** exactly 3 lines.',
+        '**Section by section**',
+        '(Evidence: …)',
+        '**Top 5 achievements of the year**, ranked',
+        '**Next year goals:** specific and measurable',
+        '**Before you submit:**',
+        `- Role: ${p.input.profile.roleTitle}`,
+      ]) {
+        assert.ok(prompt.includes(phrase), `missing: ${phrase}`);
+      }
+      const order = ['## Your role', '## Who will read it', '## About me', '## Rules', '## Output format', '## My inputs', '## Across the year'];
+      const positions = order.map((h) => prompt.indexOf(h));
+      positions.forEach((pos, i) => assert.notEqual(pos, -1, `missing heading ${order[i]}`));
+      assert.deepEqual([...positions].sort((a, b) => a - b), positions);
+    });
+  }
+
+  test('tone and length preferences change the instructions', () => {
+    const input = clone(persona('1').input);
+    input.preferences.tone = 'formal';
+    input.preferences.length = 'standard';
+    const formal = build(input).prompt;
+    input.preferences.tone = 'plain';
+    input.preferences.length = 'short';
+    const plain = build(input).prompt;
+    assert.ok(formal.includes('Tone: formal') && plain.includes('Tone: plain'));
+    assert.ok(formal.includes('Length: standard') && plain.includes('Length: short'));
+  });
+});
+
+describe('Content and samples', () => {
+  test('4 levels, 5 tracks and 14 internal sub-functions', () => {
+    assert.deepEqual(LEVELS.map((l) => l.id), ['L1', 'L2', 'L3', 'L4']);
+    assert.equal(TRACKS.length, 5);
+    assert.equal(SUB_FUNCTIONS.length, 14);
+    assert.equal(SUB_FUNCTIONS.at(-1).id, 'other');
+  });
+
+  test('field examples change with the selected track', () => {
+    const examples = new Set(TRACKS.map((t) => exampleFor('what', t.id)));
+    assert.equal(examples.size, TRACKS.length);
+  });
+
+  test('the recall guide keeps its key lines', () => {
+    assert.match(RECALL_GUIDE.title, /30–45 minutes/);
+    assert.equal(RECALL_GUIDE.whereToLook.length, 7);
+    assert.match(RECALL_GUIDE.collectWidely, /up to 12 items/);
+  });
+
+  test('there is one fictional sample per track, and each builds a prompt', () => {
+    assert.deepEqual([...SAMPLE_TRACK_IDS].sort(), TRACKS.map((t) => t.id).sort());
+    for (const trackId of SAMPLE_TRACK_IDS) {
+      const sample = sampleFor(trackId);
+      assert.equal(sample.profile.track, trackId);
+      const result = build(sample);
+      assert.ok(result.prompt.length < 12000);
+      assert.ok(result.gaps.missing.length > 0, `${trackId} sample should show at least one evidence gap`);
+    }
+  });
+
+  test('sampleFor returns a fresh copy each time', () => {
+    const first = sampleFor('development');
+    first.profile.roleTitle = 'changed';
+    assert.notEqual(sampleFor('development').profile.roleTitle, 'changed');
+    assert.equal(sampleFor('no-such-track'), null);
+  });
+});

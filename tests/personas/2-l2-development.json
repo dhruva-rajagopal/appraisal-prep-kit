@@ -1,0 +1,164 @@
+{
+  "id": "2-l2-development",
+  "persona": "L2 Development",
+  "fictional": true,
+  "notes": "Full persona: 12 contributions. Fiscal year starts in January. Client names allowed. Pasted form with weights that add up to 100%.",
+  "input": {
+    "profile": {
+      "name": "Lena Okafor-Hale",
+      "roleTitle": "Senior Software Engineer",
+      "track": "development",
+      "level": "L2",
+      "periodStartMonth": 1
+    },
+    "form": { "useStandardSections": false, "sectionsText": "Delivery 40%, Quality 20%, People 20%, Learning 20%" },
+    "preferences": { "mentionClientNames": "yes", "tone": "formal", "length": "standard" },
+    "contributions": [
+      {
+        "quarter": "Q1",
+        "what": "Owned the rebuild of the checkout page for Ferncastle Insurance's customer portal.",
+        "situation": "Mobile users were abandoning the quote flow at the payment step.",
+        "result": "Page load fell from 5.1 s to 1.8 s; quote drop-offs fell 12%.",
+        "evidence": "Release notes v4.2; performance dashboard, March"
+      },
+      {
+        "quarter": "Q1",
+        "what": "Added contract tests between the quote service and the pricing service.",
+        "result": "Integration defects found in system testing fell from 17 to 4 per release.",
+        "evidence": "Defect report, Q1 vs Q4 last year"
+      },
+      {
+        "quarter": "Q1",
+        "what": "Fixed a memory leak in the document service before it reached production.",
+        "result": "Avoided a likely outage during the renewal season.",
+        "evidence": "Pull request #1184; incident review note, 20 Feb"
+      },
+      {
+        "quarter": "Q2",
+        "what": "Moved the team's build pipeline to parallel test stages.",
+        "result": "Build time fell from 38 to 14 minutes.",
+        "evidence": "Pipeline metrics, May"
+      },
+      {
+        "quarter": "Q2",
+        "what": "Led the upgrade of the web framework across 3 front-end apps.",
+        "situation": "The old version was about to lose security support.",
+        "result": "All 3 apps upgraded with zero production incidents.",
+        "evidence": "Change tickets CHG-3301 to CHG-3303"
+      },
+      {
+        "quarter": "Q2",
+        "what": "Ran a weekly code review clinic for the squad.",
+        "result": "Review turnaround fell from 2 days to same day.",
+        "evidence": ""
+      },
+      {
+        "quarter": "Q3",
+        "what": "Delivered the new claims upload feature for Ferncastle Insurance.",
+        "result": "Shipped on the agreed date; 8,000 uploads in the first month.",
+        "evidence": "Go-live email, 9 Aug; usage dashboard"
+      },
+      {
+        "quarter": "Q3",
+        "what": "Wrote the team's accessibility checklist and added automated checks to the pipeline.",
+        "result": "Accessibility issues found in audit fell from 31 to 6.",
+        "evidence": "Accessibility audit report, September"
+      },
+      {
+        "quarter": "Q3",
+        "what": "Automated the release notes from merged pull requests.",
+        "result": "Saves about 3 hours per release.",
+        "evidence": "Pipeline job RN-GEN; team retro notes, 28 Sep"
+      },
+      {
+        "quarter": "Q4",
+        "what": "Raised and fixed a data rounding risk in premium calculations before year-end.",
+        "result": "Prevented incorrect premiums on about 1,200 renewals.",
+        "evidence": "Risk log entry R-77; email from product owner, 14 Nov"
+      },
+      {
+        "quarter": "Q4",
+        "what": "Cut the front-end bundle size by removing unused libraries.",
+        "result": "Bundle size fell by 41%.",
+        "evidence": ""
+      },
+      {
+        "quarter": "Q4",
+        "what": "Planned and ran the year-end release with the run team.",
+        "result": "Release went live in a 2-hour window with no rollback.",
+        "evidence": "Release report, 12 Dec"
+      }
+    ],
+    "appreciation": [
+      {
+        "quarter": "Q1",
+        "from": "Product owner, Ferncastle Insurance",
+        "forWhat": "The checkout rebuild",
+        "evidence": "Email, 28 Mar"
+      },
+      {
+        "quarter": "Q3",
+        "from": "Engineering manager",
+        "forWhat": "On-time claims upload delivery",
+        "evidence": "Quarterly award record, Q3"
+      },
+      {
+        "quarter": "Q4",
+        "from": "Run team lead",
+        "forWhat": "A smooth year-end release",
+        "evidence": ""
+      }
+    ],
+    "people": [
+      {
+        "when": "Q2",
+        "who": "2 junior developers",
+        "how": "Weekly pairing sessions for 10 weeks",
+        "result": "Both now own features end to end"
+      },
+      {
+        "when": "Whole year",
+        "who": "The squad (7 people)",
+        "how": "Code review clinic and two tech talks",
+        "result": "Review turnaround fell to same day"
+      }
+    ],
+    "learning": {
+      "certifications": [],
+      "skills": [
+        { "skill": "Web performance profiling", "appliedWhere": "Checkout page rebuild" },
+        { "skill": "Contract testing", "appliedWhere": "Quote and pricing services" }
+      ]
+    },
+    "miss": {
+      "what": "Underestimated the framework upgrade; it finished 2 weeks after my estimate.",
+      "changed": "I now spike risky upgrades for 2 days before I estimate them."
+    },
+    "nextYear": {
+      "goals": [
+        "Raise automated test coverage on the claims service from 55% to 80% by Q3",
+        "Cut production defects per release from 3 to 1 by Q4"
+      ],
+      "certifications": ["Certified Kubernetes Application Developer, Q2"],
+      "aspiration": "Tech lead for the claims squad"
+    }
+  },
+  "expect": {
+    "levelEmphasis": "fixed problems before being asked",
+    "trackMetric": "release frequency",
+    "quarterMonths": { "Q1": "Jan–Mar", "Q4": "Oct–Dec" },
+    "missingEvidence": ["Q2-C3", "Q4-C2", "Q4-A1"],
+    "emptyQuarters": [],
+    "evidenceCount": { "withEvidence": 12, "total": 15 },
+    "masking": false,
+    "clientNames": ["Ferncastle Insurance"],
+    "budgets": [
+      { "name": "Delivery", "words": 120 },
+      { "name": "Quality", "words": 60 },
+      { "name": "People", "words": 60 },
+      { "name": "Learning", "words": 60 }
+    ],
+    "weightWarning": false,
+    "noInputBlocks": []
+  }
+}

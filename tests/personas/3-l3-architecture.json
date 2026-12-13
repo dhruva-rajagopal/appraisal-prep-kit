@@ -1,0 +1,105 @@
+{
+  "id": "3-l3-architecture",
+  "persona": "L3 Architecture",
+  "fictional": true,
+  "notes": "Fiscal year starts in July. Contributions are entered out of order (Q4 first). Weightage adds up to 90%. Learning is empty. Client names masked.",
+  "input": {
+    "profile": {
+      "name": "",
+      "roleTitle": "Lead Solution Architect",
+      "track": "architecture",
+      "level": "L3",
+      "periodStartMonth": 7
+    },
+    "form": { "useStandardSections": false, "sectionsText": "Architecture outcomes 50%, Stakeholder impact 25%, People 15%" },
+    "preferences": { "mentionClientNames": "no", "tone": "plain", "length": "standard" },
+    "contributions": [
+      {
+        "quarter": "Q4",
+        "what": "Wrote the target architecture for Tidewell Logistics' warehouse systems for the next 3 years.",
+        "result": "Approved by the client's architecture board; it now guides a 2-year roadmap.",
+        "evidence": ""
+      },
+      {
+        "quarter": "Q1",
+        "what": "Designed the shared event platform that three product teams now use.",
+        "situation": "Every team was building its own messaging, with no shared standard.",
+        "result": "New services launch in 2 days instead of 3 weeks.",
+        "evidence": "Design record ADR-014; platform adoption report, September"
+      },
+      {
+        "quarter": "Q1",
+        "what": "Ran the architecture review board for Tidewell Logistics' tracking programme.",
+        "result": "14 designs reviewed; 3 high risks caught before build.",
+        "evidence": "Review board minutes, July to September"
+      },
+      {
+        "quarter": "Q2",
+        "what": "Moved reporting workloads from fixed servers to scheduled cloud jobs.",
+        "result": "Hosting cost for reporting fell 37% (about 9,000 a month).",
+        "evidence": "Cost report, December"
+      },
+      {
+        "quarter": "Q2",
+        "what": "Set up an API standard and a review checklist for all new services.",
+        "result": "",
+        "evidence": ""
+      },
+      {
+        "quarter": "Q3",
+        "what": "Led the disaster recovery design and the first full failover test.",
+        "result": "Recovery time proven at 45 minutes against a 4-hour target.",
+        "evidence": "DR test report, 18 Feb"
+      },
+      {
+        "quarter": "Q3",
+        "what": "Replaced a custom identity component with the company standard.",
+        "result": "Closed 2 audit findings and removed a single point of failure.",
+        "evidence": "Audit closure note, March"
+      }
+    ],
+    "appreciation": [
+      {
+        "quarter": "Q2",
+        "from": "Client CTO",
+        "forWhat": "Clear options paper on the reporting move",
+        "evidence": "Email, 3 Nov"
+      }
+    ],
+    "people": [
+      {
+        "when": "Q1",
+        "who": "3 senior engineers",
+        "how": "Coached them through their first design reviews",
+        "result": "2 now run reviews on their own"
+      }
+    ],
+    "learning": { "certifications": [], "skills": [] },
+    "miss": {
+      "what": "The API standard took too long to agree because I involved teams late.",
+      "changed": "I now share a draft with every team lead in week one."
+    },
+    "nextYear": {
+      "goals": ["Cut cloud hosting cost for the tracking platform by 20% by Q4"],
+      "certifications": ["TOGAF Enterprise Architecture Foundation, Q2"],
+      "aspiration": "Principal architect"
+    }
+  },
+  "expect": {
+    "levelEmphasis": "improvements that stuck",
+    "trackMetric": "risks avoided",
+    "quarterMonths": { "Q1": "Jul–Sep", "Q4": "Apr–Jun" },
+    "missingEvidence": ["Q2-C2", "Q4-C1"],
+    "emptyQuarters": [],
+    "evidenceCount": { "withEvidence": 6, "total": 8 },
+    "masking": true,
+    "clientNames": ["Tidewell Logistics"],
+    "budgets": [
+      { "name": "Architecture outcomes", "words": 150 },
+      { "name": "Stakeholder impact", "words": 75 },
+      { "name": "People", "words": 45 }
+    ],
+    "weightWarning": true,
+    "noInputBlocks": ["Learning"]
+  }
+}

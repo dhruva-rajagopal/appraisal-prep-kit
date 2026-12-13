@@ -1,0 +1,185 @@
+{
+  "id": "4-l4-delivery-management",
+  "persona": "L4 Delivery & Management",
+  "fictional": true,
+  "notes": "Full persona: 12 contributions, all with a situation, plus appreciation, people, learning, miss and goals. Used for the 12,000-character limit. Fiscal year starts in April. Client names allowed.",
+  "input": {
+    "profile": {
+      "name": "Ravi Castellanos",
+      "roleTitle": "Delivery Director",
+      "track": "delivery-management",
+      "level": "L4",
+      "periodStartMonth": 4
+    },
+    "form": {
+      "useStandardSections": false,
+      "sectionsText": "Business results 35%; Client relationships 25%; People leadership 20%; Innovation 10%; Learning 10%"
+    },
+    "preferences": { "mentionClientNames": "yes", "tone": "formal", "length": "standard" },
+    "contributions": [
+      {
+        "quarter": "Q1",
+        "what": "Took over the Copperleaf Health account after the previous director left and stabilised the relationship.",
+        "situation": "The client had raised 4 formal escalations in the previous quarter and paused new work.",
+        "result": "Escalations fell from 4 to 0 by the end of Q1; the client restarted 2 paused projects.",
+        "evidence": "Escalation log, Q4 vs Q1; client steering committee minutes, 26 Jun"
+      },
+      {
+        "quarter": "Q1",
+        "what": "Rebuilt the account plan with the client's operations director, agreeing 5 shared goals for the year.",
+        "situation": "There was no shared plan, so each project reported different success measures.",
+        "result": "One scorecard now used in every monthly review with the client.",
+        "evidence": "Signed account plan, 14 May; monthly scorecard deck"
+      },
+      {
+        "quarter": "Q1",
+        "what": "Renegotiated the pricing model for the support contract from time-and-materials to fixed price per service tier.",
+        "situation": "Margin on the support contract had fallen to 11% because of unplanned overtime.",
+        "result": "Contract margin rose from 11% to 19% over the next two quarters.",
+        "evidence": "Contract amendment CA-2291; finance margin report, September"
+      },
+      {
+        "quarter": "Q2",
+        "what": "Recovered the delayed patient-records migration for Copperleaf Health and reset the plan with the client.",
+        "situation": "The migration was 8 weeks late and the client was considering a penalty clause.",
+        "result": "Delivered 3 weeks late instead of 8; no penalty applied; client renewed for 2 years.",
+        "evidence": "Steering committee minutes, 12 Sep; renewal email, 30 Sep"
+      },
+      {
+        "quarter": "Q2",
+        "what": "Set up a delivery health review across all 6 programmes in my portfolio.",
+        "situation": "Risks were reported late because each programme used its own status format.",
+        "result": "Red programmes fell from 3 to 1; average risk-to-action time fell from 3 weeks to 4 days.",
+        "evidence": "Portfolio health dashboard, Q2; risk register export"
+      },
+      {
+        "quarter": "Q2",
+        "what": "Won a new analytics project with Larkspur Retail by proposing a fixed-scope pilot.",
+        "situation": "The client was evaluating three other suppliers and had a tight budget.",
+        "result": "Pilot signed at 240,000; it became a 1.1 million programme in Q4.",
+        "evidence": "Statement of work SOW-118; Q4 order confirmation"
+      },
+      {
+        "quarter": "Q3",
+        "what": "Introduced a shared service desk across two accounts to remove duplicate first-line teams.",
+        "situation": "Both accounts ran separate first-line teams with low utilisation at night.",
+        "result": "Run cost fell 18% (about 310,000 a year) with no drop in SLA.",
+        "evidence": "Finance savings report, December; SLA dashboard, Q3"
+      },
+      {
+        "quarter": "Q3",
+        "what": "Grew three team leads into delivery managers through a structured leadership programme I designed.",
+        "situation": "The portfolio had only one delivery manager below me, which was a succession risk.",
+        "result": "All 3 promoted; each now runs a programme of 20 to 35 people.",
+        "evidence": "Promotion records, October; programme assignment emails"
+      },
+      {
+        "quarter": "Q3",
+        "what": "Led the bid team for a regional expansion of the Larkspur Retail analytics programme.",
+        "situation": "The client wanted the same service in two more regions within one quarter.",
+        "result": "Proposal accepted; expansion starts next year.",
+        "evidence": ""
+      },
+      {
+        "quarter": "Q4",
+        "what": "Cut voluntary attrition in the portfolio by introducing career conversations and a skills matrix.",
+        "situation": "Attrition had reached 24% and two key engineers had resigned in Q2.",
+        "result": "Annualised attrition fell from 24% to 13%.",
+        "evidence": "HR attrition report, Q4 vs Q2; skills matrix workbook"
+      },
+      {
+        "quarter": "Q4",
+        "what": "Launched a reusable test automation kit across all 6 programmes with the quality lead.",
+        "situation": "Each programme had built its own test scripts, with little reuse.",
+        "result": "Regression testing effort fell 35%; 4 programmes adopted the kit by December.",
+        "evidence": "Quality dashboard, December; kit adoption tracker"
+      },
+      {
+        "quarter": "Q4",
+        "what": "Presented the portfolio strategy for next year to the regional leadership team.",
+        "situation": "Leadership wanted a plan for growth in healthcare and retail with flat headcount.",
+        "result": "Plan approved, including 2 new service lines and a 15% revenue growth target.",
+        "evidence": "Leadership meeting minutes, 4 Mar; strategy deck v3"
+      }
+    ],
+    "appreciation": [
+      {
+        "quarter": "Q2",
+        "from": "Operations director, Copperleaf Health",
+        "forWhat": "Recovering the patient-records migration",
+        "evidence": "Email, 2 Oct"
+      },
+      {
+        "quarter": "Q3",
+        "from": "Regional head of delivery",
+        "forWhat": "Shared service desk savings",
+        "evidence": "Quarterly town hall recognition, Q3"
+      },
+      {
+        "quarter": "Q4",
+        "from": "Head of procurement, Larkspur Retail",
+        "forWhat": "A clear and fair expansion proposal",
+        "evidence": "Email, 21 Jan"
+      }
+    ],
+    "people": [
+      {
+        "when": "Q1",
+        "who": "12 new joiners",
+        "how": "Interviewed and approved hires for the recovery team",
+        "result": "Team ready within 6 weeks"
+      },
+      {
+        "when": "Q3",
+        "who": "3 team leads",
+        "how": "Leadership programme with monthly 1:1 coaching",
+        "result": "All 3 promoted to delivery manager"
+      },
+      {
+        "when": "Whole year",
+        "who": "Portfolio of 180 people",
+        "how": "Quarterly town halls and open office hours",
+        "result": "Engagement score rose from 64 to 78"
+      }
+    ],
+    "learning": {
+      "certifications": [{ "name": "PMP renewal (60 professional development units)", "date": "Nov 2026" }],
+      "skills": [
+        { "skill": "Commercial negotiation", "appliedWhere": "Support contract repricing" },
+        { "skill": "Healthcare data regulation basics", "appliedWhere": "Patient-records migration" }
+      ]
+    },
+    "miss": {
+      "what": "I approved the original migration plan without testing its assumptions, which caused the 8-week delay.",
+      "changed": "Every plan above 500,000 now gets an independent assumption review before sign-off."
+    },
+    "nextYear": {
+      "goals": [
+        "Grow portfolio revenue by 15% with flat headcount by Q4",
+        "Raise portfolio margin from 21% to 24% by Q3",
+        "Launch 2 new service lines with at least one paying client each by Q4"
+      ],
+      "certifications": ["Executive leadership programme, Q2"],
+      "aspiration": "Head of delivery for the region"
+    }
+  },
+  "expect": {
+    "levelEmphasis": "Business impact (revenue, cost, risk, growth)",
+    "trackMetric": "margin/P&L",
+    "quarterMonths": { "Q1": "Apr–Jun", "Q4": "Jan–Mar" },
+    "missingEvidence": ["Q3-C3"],
+    "emptyQuarters": [],
+    "evidenceCount": { "withEvidence": 14, "total": 15 },
+    "masking": false,
+    "clientNames": ["Copperleaf Health", "Larkspur Retail"],
+    "budgets": [
+      { "name": "Business results", "words": 105 },
+      { "name": "Client relationships", "words": 75 },
+      { "name": "People leadership", "words": 60 },
+      { "name": "Innovation", "words": 40 },
+      { "name": "Learning", "words": 40 }
+    ],
+    "weightWarning": false,
+    "noInputBlocks": []
+  }
+}

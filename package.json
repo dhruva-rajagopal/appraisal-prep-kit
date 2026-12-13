@@ -1,0 +1,11 @@
+{
+  "name": "appraisal-prep-kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser-only kit that turns your evidence into a ready-to-paste self-appraisal prompt for any AI assistant.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT"
+}

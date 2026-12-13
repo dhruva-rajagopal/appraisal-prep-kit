@@ -1,0 +1,537 @@
+// Pure functions that turn the form inputs into a ready-to-paste AI prompt.
+// No DOM, no storage, no network: the page and the tests call these directly.
+
+import {
+  LEVELS,
+  TRACKS,
+  SUB_FUNCTIONS,
+  STANDARD_SECTIONS,
+  MONTHS,
+  QUARTERS,
+  INTERNAL_TRACK_ID,
+  OTHER_SUB_FUNCTION_ID,
+  MAX_CONTRIBUTIONS_PER_QUARTER,
+  MIN_CONTRIBUTIONS_TOTAL,
+} from './content.js';
+
+// Word budget: base = 300 words × weight, kept between 40 and 150 words.
+export const WORDS_AT_FULL_WEIGHT = 300;
+export const MIN_SECTION_WORDS = 40;
+export const MAX_SECTION_WORDS = 150;
+export const ADD_EVIDENCE_TAG = '[add evidence]';
+export const NO_INPUT = 'No input given';
+const WEIGHT_TOLERANCE = 0.5; // percentage points, so 33.3 × 3 still counts as 100%
+
+// ---------- small helpers ----------
+
+function text(value) {
+  if (value === null || value === undefined) return '';
+  return String(value).replace(/\s+/g, ' ').trim();
+}
+
+function list(value) {
+  if (Array.isArray(value)) return value.map(text).filter(Boolean);
+  const single = text(value);
+  return single ? [single] : [];
+}
+
+function truncate(value, max) {
+  return value.length <= max ? value : `${value.slice(0, max - 1).trimEnd()}…`;
+}
+
+function formatWeight(weight) {
+  return `${Math.round(weight * 10) / 10}%`;
+}
+
+function isBlank(item, keys) {
+  return !item || keys.every((key) => !text(item[key]));
+}
+
+function yesNo(value) {
+  if (typeof value === 'boolean') return value;
+  return ['yes', 'y', 'true'].includes(text(value).toLowerCase());
+}
+
+const CONTRIBUTION_KEYS = ['what', 'result', 'evidence', 'situation'];
+const APPRECIATION_KEYS = ['from', 'forWhat', 'evidence'];
+const PEOPLE_KEYS = ['who', 'how', 'result'];
+
+// ---------- quarters ----------
+
+// Month ranges for Q1–Q4 when the review period starts in `startMonth` (1–12).
+export function quarterMonths(startMonth = 1) {
+  const start = Number.isInteger(startMonth) && startMonth >= 1 && startMonth <= 12 ? startMonth : 1;
+  const ranges = {};
+  QUARTERS.forEach((quarter, index) => {
+    const first = (start - 1 + index * 3) % 12;
+    const last = (first + 2) % 12;
+    ranges[quarter] = `${MONTHS[first]}–${MONTHS[last]}`;
+  });
+  return ranges;
+}
+
+// ---------- form sections and word budgets ----------
+
+// Reads "Delivery 40%, Quality 20%; People: 20%" into [{ name, weight }].
+// A section without a number gets weight null.
+export function parseSections(sectionsText) {
+  if (sectionsText === null || sectionsText === undefined) return [];
+  return String(sectionsText)
+    .split(/[,;\n]+/)
+    .map((part) => text(part))
+    .filter(Boolean)
+    .map((part) => {
+      const match = part.match(/^(.*?)[\s:=(–-]*(\d+(?:\.\d+)?)\s*%?\s*\)?$/);
+      if (match && text(match[1])) {
+        return { name: text(match[1]), weight: Number(match[2]) };
+      }
+      return { name: part, weight: null };
+    });
+}
+
+// sections: [{ name, weight }] where weight is a percentage (40 means 40%) or null.
+// Returns { sections: [{ name, weight, words }], totalWeight, warnings }.
+export function wordBudgets(sections) {
+  const warnings = [];
+  const clean = (Array.isArray(sections) ? sections : [])
+    .map((section) => ({
+      name: text(section?.name),
+      weight:
+        typeof section?.weight === 'number' && Number.isFinite(section.weight) && section.weight >= 0
+          ? section.weight
+          : null,
+    }))
+    .filter((section) => section.name);
+
+  if (clean.length === 0) {
+    return { sections: [], totalWeight: 0, warnings: ['No form sections were given.'] };
+  }
+
+  const given = clean.filter((section) => section.weight !== null);
+  const missing = clean.filter((section) => section.weight === null);
+
+  if (given.length === 0) {
+    // No weights at all: split evenly.
+    const share = 100 / clean.length;
+    clean.forEach((section) => { section.weight = share; });
+  } else if (missing.length > 0) {
+    const givenTotal = given.reduce((sum, section) => sum + section.weight, 0);
+    const share = Math.max(0, 100 - givenTotal) / missing.length;
+    missing.forEach((section) => { section.weight = share; });
+    warnings.push(
+      `${missing.length} section(s) have no weightage (${missing.map((s) => s.name).join(', ')}). ` +
+        `They share the remaining ${formatWeight(Math.max(0, 100 - givenTotal))} equally. Check your form.`,
+    );
+  }
+
+  const totalWeight = clean.reduce((sum, section) => sum + section.weight, 0);
+  if (Math.abs(totalWeight - 100) > WEIGHT_TOLERANCE) {
+    warnings.push(
+      `Your section weightage adds up to ${formatWeight(totalWeight)}, not 100%. ` +
+        'Word budgets use the numbers as given. Check the weightage on your form.',
+    );
+  }
+
+  return {
+    sections: clean.map((section) => ({
+      name: section.name,
+      weight: section.weight,
+      words: Math.min(
+        MAX_SECTION_WORDS,
+        Math.max(MIN_SECTION_WORDS, Math.round((WORDS_AT_FULL_WEIGHT * section.weight) / 100)),
+      ),
+    })),
+    totalWeight,
+    warnings,
+  };
+}
+
+// ---------- input normalising ----------
+
+function normalise(input) {
+  const source = input && typeof input === 'object' ? input : {};
+  const profile = source.profile ?? {};
+  const form = source.form ?? {};
+  const preferences = source.preferences ?? {};
+  const learning = source.learning ?? {};
+  const miss = source.miss ?? {};
+  const nextYear = source.nextYear ?? {};
+
+  const startRaw = profile.periodStartMonth;
+  const periodStartMonth =
+    startRaw === undefined || startRaw === null || startRaw === '' ? 1 : Number(startRaw);
+
+  return {
+    profile: {
+      name: text(profile.name),
+      roleTitle: text(profile.roleTitle),
+      track: text(profile.track),
+      subFunction: text(profile.subFunction),
+      subFunctionOther: text(profile.subFunctionOther),
+      level: text(profile.level),
+      periodStartMonth,
+    },
+    form: {
+      useStandardSections: Boolean(form.useStandardSections),
+      // Keep line breaks: parseSections splits on them.
+      sectionsText: typeof form.sectionsText === 'string' ? form.sectionsText.trim() : '',
+    },
+    preferences: {
+      mentionClientNames: yesNo(preferences.mentionClientNames),
+      tone: text(preferences.tone).toLowerCase() === 'formal' ? 'formal' : 'plain',
+      length: text(preferences.length).toLowerCase() === 'short' ? 'short' : 'standard',
+    },
+    contributions: (Array.isArray(source.contributions) ? source.contributions : [])
+      .filter((item) => !isBlank(item, CONTRIBUTION_KEYS))
+      .map((item) => ({
+        quarter: text(item.quarter).toUpperCase(),
+        what: text(item.what),
+        result: text(item.result),
+        evidence: text(item.evidence),
+        situation: text(item.situation),
+      })),
+    appreciation: (Array.isArray(source.appreciation) ? source.appreciation : [])
+      .filter((item) => !isBlank(item, APPRECIATION_KEYS))
+      .map((item) => ({
+        quarter: text(item.quarter).toUpperCase(),
+        from: text(item.from),
+        forWhat: text(item.forWhat),
+        evidence: text(item.evidence),
+      })),
+    people: (Array.isArray(source.people) ? source.people : [])
+      .filter((item) => !isBlank(item, PEOPLE_KEYS))
+      .map((item) => ({
+        when: text(item.when).toUpperCase(),
+        who: text(item.who),
+        how: text(item.how),
+        result: text(item.result),
+      })),
+    learning: {
+      certifications: (Array.isArray(learning.certifications) ? learning.certifications : [])
+        .map((cert) => ({ name: text(cert?.name), date: text(cert?.date) }))
+        .filter((cert) => cert.name),
+      skills: (Array.isArray(learning.skills) ? learning.skills : [])
+        .map((skill) => ({ skill: text(skill?.skill), appliedWhere: text(skill?.appliedWhere) }))
+        .filter((skill) => skill.skill),
+    },
+    miss: { what: text(miss.what), changed: text(miss.changed) },
+    nextYear: {
+      goals: list(nextYear.goals),
+      certifications: list(nextYear.certifications),
+      aspiration: text(nextYear.aspiration),
+    },
+  };
+}
+
+// Gives every item a stable ID: Q2-C1 (contribution), Q2-A1 (appreciation),
+// Q2-P1 (people), Y-P1 (people, whole year). Items keep their input order within a quarter.
+function withIds(data) {
+  const byQuarter = {};
+  QUARTERS.forEach((quarter) => {
+    byQuarter[quarter] = {
+      contributions: data.contributions
+        .filter((item) => item.quarter === quarter)
+        .map((item, index) => ({ ...item, id: `${quarter}-C${index + 1}` })),
+      appreciation: data.appreciation
+        .filter((item) => item.quarter === quarter)
+        .map((item, index) => ({ ...item, id: `${quarter}-A${index + 1}` })),
+      people: data.people
+        .filter((item) => item.when === quarter)
+        .map((item, index) => ({ ...item, id: `${quarter}-P${index + 1}` })),
+    };
+  });
+  const appreciationNoQuarter = data.appreciation
+    .filter((item) => !QUARTERS.includes(item.quarter))
+    .map((item, index) => ({ ...item, id: `Y-A${index + 1}` }));
+  const peopleWholeYear = data.people
+    .filter((item) => !QUARTERS.includes(item.when))
+    .map((item, index) => ({ ...item, id: `Y-P${index + 1}` }));
+  return { byQuarter, appreciationNoQuarter, peopleWholeYear };
+}
+
+// ---------- validation ----------
+
+// Returns a list of { field, message }. An empty list means the input can be built.
+export function validateInput(input) {
+  if (!input || typeof input !== 'object') {
+    return [{ field: 'form', message: 'No answers were given. Fill in the form first.' }];
+  }
+  const data = normalise(input);
+  const errors = [];
+  const add = (field, message) => errors.push({ field, message });
+
+  if (!data.profile.roleTitle) add('roleTitle', 'Role title is required.');
+
+  if (!data.profile.track) {
+    add('track', `Track is required. Choose one of: ${TRACKS.map((t) => t.name).join('; ')}.`);
+  } else if (!TRACKS.some((t) => t.id === data.profile.track)) {
+    add('track', `Track "${data.profile.track}" is not recognised.`);
+  }
+
+  if (!data.profile.level) {
+    add('level', `Level is required. Choose one of: ${LEVELS.map((l) => `${l.id} ${l.name}`).join('; ')}.`);
+  } else if (!LEVELS.some((l) => l.id === data.profile.level)) {
+    add('level', `Level "${data.profile.level}" is not recognised.`);
+  }
+
+  if (data.profile.track === INTERNAL_TRACK_ID && data.profile.subFunction) {
+    if (!SUB_FUNCTIONS.some((s) => s.id === data.profile.subFunction)) {
+      add('subFunction', `Sub-function "${data.profile.subFunction}" is not recognised.`);
+    } else if (data.profile.subFunction === OTHER_SUB_FUNCTION_ID && !data.profile.subFunctionOther) {
+      add('subFunctionOther', 'You chose "Other" as your sub-function. Type its name.');
+    }
+  }
+
+  const month = data.profile.periodStartMonth;
+  if (!Number.isInteger(month) || month < 1 || month > 12) {
+    add('periodStartMonth', 'Review period start month must be a month from January (1) to December (12).');
+  }
+
+  if (!data.form.useStandardSections && data.form.sectionsText && parseSections(data.form.sectionsText).length === 0) {
+    add('formSections', 'Could not read any sections from your form text. Use a format like "Delivery 40%, Quality 20%".');
+  }
+
+  data.contributions.forEach((item, index) => {
+    const label = `Contribution ${index + 1}${QUARTERS.includes(item.quarter) ? ` (${item.quarter})` : ''}`;
+    if (!QUARTERS.includes(item.quarter)) add('contributions', `${label}: choose a quarter (Q1, Q2, Q3 or Q4).`);
+    if (!item.what) add('contributions', `${label}: "What I did" is required.`);
+  });
+
+  QUARTERS.forEach((quarter) => {
+    const count = data.contributions.filter((item) => item.quarter === quarter).length;
+    if (count > MAX_CONTRIBUTIONS_PER_QUARTER) {
+      add('contributions', `${quarter} has ${count} contributions. The limit is ${MAX_CONTRIBUTIONS_PER_QUARTER} per quarter; keep your strongest ${MAX_CONTRIBUTIONS_PER_QUARTER}.`);
+    }
+  });
+
+  if (data.contributions.length < MIN_CONTRIBUTIONS_TOTAL) {
+    add('contributions', `Add at least ${MIN_CONTRIBUTIONS_TOTAL} contributions in total (you have ${data.contributions.length}).`);
+  }
+
+  return errors;
+}
+
+// ---------- evidence gaps ----------
+
+// Lists items (contributions and appreciation) with no evidence, and quarters with no input.
+// Returns { total, withEvidence, missing: [{ id, quarter, kind, label }], emptyQuarters }.
+export function evidenceGaps(input) {
+  const data = normalise(input);
+  const { byQuarter, appreciationNoQuarter } = withIds(data);
+  const items = [];
+
+  QUARTERS.forEach((quarter) => {
+    byQuarter[quarter].contributions.forEach((item) =>
+      items.push({ id: item.id, quarter, kind: 'contribution', label: truncate(item.what || 'Contribution', 70), evidence: item.evidence }),
+    );
+    byQuarter[quarter].appreciation.forEach((item) =>
+      items.push({ id: item.id, quarter, kind: 'appreciation', label: truncate(`Appreciation from ${item.from || 'someone'}${item.forWhat ? ` for ${item.forWhat}` : ''}`, 70), evidence: item.evidence }),
+    );
+  });
+  appreciationNoQuarter.forEach((item) =>
+    items.push({ id: item.id, quarter: null, kind: 'appreciation', label: truncate(`Appreciation from ${item.from || 'someone'}${item.forWhat ? ` for ${item.forWhat}` : ''}`, 70), evidence: item.evidence }),
+  );
+
+  const missing = items
+    .filter((item) => !item.evidence)
+    .map(({ id, quarter, kind, label }) => ({ id, quarter, kind, label }));
+
+  const emptyQuarters = QUARTERS.filter((quarter) => {
+    const q = byQuarter[quarter];
+    return q.contributions.length + q.appreciation.length + q.people.length === 0;
+  });
+
+  return { total: items.length, withEvidence: items.length - missing.length, missing, emptyQuarters };
+}
+
+// Text for the page's evidence meter, e.g. "9 of 12 items have evidence".
+export function evidenceMeterText(gaps) {
+  return `${gaps.withEvidence} of ${gaps.total} ${gaps.total === 1 ? 'item has' : 'items have'} evidence`;
+}
+
+// ---------- prompt ----------
+
+function formSections(data) {
+  const warnings = [];
+  let sections;
+  if (data.form.useStandardSections) {
+    sections = STANDARD_SECTIONS.map((name) => ({ name, weight: null }));
+  } else if (data.form.sectionsText) {
+    sections = parseSections(data.form.sectionsText);
+  } else {
+    sections = STANDARD_SECTIONS.map((name) => ({ name, weight: null }));
+    warnings.push('No form sections were given, so the standard sections are used.');
+  }
+  const budgets = wordBudgets(sections);
+  return { budgets, warnings: [...warnings, ...budgets.warnings] };
+}
+
+function contributionLine(item) {
+  const parts = [`[${item.id}] Did: ${item.what}`];
+  if (item.situation) parts.push(`Situation: ${item.situation}`);
+  parts.push(`Result: ${item.result || 'none given'}`);
+  parts.push(`Evidence: ${item.evidence || 'none given'}`);
+  return `- ${parts.join(' | ')}`;
+}
+
+function appreciationLine(item) {
+  return `- [${item.id}] From: ${item.from || 'not given'} | For: ${item.forWhat || 'not given'} | Evidence: ${item.evidence || 'none given'}`;
+}
+
+function peopleLine(item) {
+  return `- [${item.id}] Who: ${item.who || 'not given'} | How: ${item.how || 'not given'} | Result: ${item.result || 'none given'}`;
+}
+
+// Builds the prompt. Never throws on bad input: returns { ok: false, errors } instead.
+// On success returns { ok: true, prompt, warnings, budgets, gaps, errors: [] }.
+export function buildPrompt(input) {
+  const errors = validateInput(input);
+  if (errors.length > 0) {
+    return { ok: false, errors, warnings: [], prompt: null, budgets: null, gaps: null };
+  }
+
+  const data = normalise(input);
+  const level = LEVELS.find((l) => l.id === data.profile.level);
+  const track = TRACKS.find((t) => t.id === data.profile.track);
+  const subFunction =
+    track.id === INTERNAL_TRACK_ID ? SUB_FUNCTIONS.find((s) => s.id === data.profile.subFunction) : null;
+  const months = quarterMonths(data.profile.periodStartMonth);
+  const { budgets, warnings } = formSections(data);
+  const gaps = evidenceGaps(input);
+  const { byQuarter, appreciationNoQuarter, peopleWholeYear } = withIds(data);
+
+  const out = [];
+  const line = (value = '') => out.push(value);
+
+  line('# Help me write my self-appraisal');
+  line();
+  line('## Your role');
+  line('Act as an experienced people manager and writing coach who helps employees write crisp, honest appraisals.');
+  line();
+  line('## Who will read it');
+  line('My manager reviews many appraisals. They read the top 3 lines first, then look for proof. Make those 3 lines count and make every claim easy to check.');
+  line();
+
+  line('## About me');
+  line(`- Name: ${data.profile.name || 'not given'}`);
+  line(`- Role: ${data.profile.roleTitle}`);
+  line(`- Track: ${track.name}`);
+  if (subFunction) {
+    const subName = subFunction.id === OTHER_SUB_FUNCTION_ID ? data.profile.subFunctionOther : subFunction.name;
+    line(`- Sub-function: ${subName}`);
+  }
+  line(`- Level: ${level.id} ${level.name} (${level.years} years)`);
+  line(`- Review period: ${QUARTERS.map((q) => `${q} = ${months[q]}`).join(', ')}`);
+  line(`- What a manager wants to see at my level: ${level.emphasis}.`);
+  line(`- Typical metrics and proof for my track: ${track.metrics}.`);
+  if (subFunction && subFunction.focus) line(`- Focus for my function: ${subFunction.focus}.`);
+  line();
+
+  const rules = [
+    'Use only the facts I give below. Never invent numbers, names, dates or achievements. If something is missing, leave it out or flag it; do not guess.',
+    `Tag any claim without evidence ${ADD_EVIDENCE_TAG}. Keep the claim, but never make up proof for it.`,
+  ];
+  if (!data.preferences.mentionClientNames) {
+    rules.push('Mask client names: do not name any client. Replace every client name with a neutral description, such as "a European retail client".');
+  }
+  rules.push(
+    'Impact first, active voice, no buzzwords (for example "synergy", "passionate", "rockstar").',
+    'Do not repeat the same achievement across sections. Put each one where it fits best.',
+    `If a section has no input, write "${NO_INPUT}". Never pad it.`,
+    data.preferences.tone === 'formal'
+      ? 'Tone: formal and professional, in plain English.'
+      : 'Tone: plain and direct, as if I were telling my manager in person.',
+    data.preferences.length === 'short'
+      ? 'Length: short. Use 3 bullets per section and stay well inside each word budget.'
+      : 'Length: standard. Use 3–5 bullets per section and stay within each word budget.',
+  );
+  line('## Rules (follow all of them)');
+  rules.forEach((rule, index) => line(`${index + 1}. ${rule}`));
+  line();
+
+  line('## Output format');
+  line('1. **30-second manager view:** exactly 3 lines.');
+  line('   Line 1: who I am and my biggest result.');
+  line('   Line 2: a second key result, with its proof.');
+  line('   Line 3: what I will do next year.');
+  line(`2. **Section by section**, in my form's order below. Each bullet ends with (Evidence: …), or (Evidence: ${ADD_EVIDENCE_TAG}) if I gave none. Word budget per section:`);
+  budgets.sections.forEach((section) =>
+    line(`   - ${section.name} (${formatWeight(section.weight)}): up to ${section.words} words`),
+  );
+  line('3. **Top 5 achievements of the year**, ranked, strongest first.');
+  line('4. **Next year goals:** specific and measurable (what, by when, how it is measured).');
+  line(`5. **Before you submit:** list every ${ADD_EVIDENCE_TAG} item, plus any quarter with no input. From my inputs, these already need attention:`);
+  if (gaps.missing.length > 0) {
+    line('   Items with no evidence yet:');
+    gaps.missing.forEach((item) => line(`   - [${item.id}] ${item.label}`));
+  } else {
+    line('   Items with no evidence yet: none in my inputs.');
+  }
+  line(`   Quarters with no input: ${gaps.emptyQuarters.length > 0 ? gaps.emptyQuarters.join(', ') : 'none'}.`);
+  line();
+
+  line('## My inputs, by quarter (Q1 → Q4)');
+  line('IDs in [brackets] are for reference. Use them only in "Before you submit".');
+  QUARTERS.forEach((quarter) => {
+    const q = byQuarter[quarter];
+    line();
+    line(`### ${quarter} (${months[quarter]})`);
+    if (q.contributions.length + q.appreciation.length + q.people.length === 0) {
+      line(`${NO_INPUT}.`);
+      return;
+    }
+    if (q.contributions.length > 0) {
+      line('Contributions:');
+      q.contributions.forEach((item) => line(contributionLine(item)));
+    }
+    if (q.appreciation.length > 0) {
+      line('Appreciation:');
+      q.appreciation.forEach((item) => line(appreciationLine(item)));
+    }
+    if (q.people.length > 0) {
+      line('People:');
+      q.people.forEach((item) => line(peopleLine(item)));
+    }
+  });
+  line();
+
+  line('## Across the year');
+  if (appreciationNoQuarter.length > 0) {
+    line('Appreciation (quarter not given):');
+    appreciationNoQuarter.forEach((item) => line(appreciationLine(item)));
+  }
+  line('People (whole year):');
+  if (peopleWholeYear.length > 0) peopleWholeYear.forEach((item) => line(peopleLine(item)));
+  else line(`- ${NO_INPUT}.`);
+
+  line('Learning:');
+  const { certifications, skills } = data.learning;
+  if (certifications.length + skills.length === 0) line(`- ${NO_INPUT}.`);
+  certifications.forEach((cert) => line(`- Certification: ${cert.name}${cert.date ? ` (${cert.date})` : ''}`));
+  skills.forEach((skill) => line(`- Skill: ${skill.skill} | Applied in: ${skill.appliedWhere || 'not given'}`));
+
+  line('One miss and what changed:');
+  if (!data.miss.what && !data.miss.changed) line(`- ${NO_INPUT}.`);
+  else {
+    line(`- Miss: ${data.miss.what || 'not given'}`);
+    line(`- What changed: ${data.miss.changed || 'not given'}`);
+  }
+
+  line('Next year:');
+  const { goals, certifications: certsPlanned, aspiration } = data.nextYear;
+  if (goals.length + certsPlanned.length === 0 && !aspiration) line(`- ${NO_INPUT}.`);
+  else {
+    line(`- Goals: ${goals.length > 0 ? goals.join('; ') : NO_INPUT}`);
+    line(`- Certifications planned: ${certsPlanned.length > 0 ? certsPlanned.join('; ') : NO_INPUT}`);
+    line(`- Role aspiration: ${aspiration || NO_INPUT}`);
+  }
+
+  return {
+    ok: true,
+    errors: [],
+    warnings,
+    prompt: out.join('\n'),
+    budgets,
+    gaps,
+  };
+}

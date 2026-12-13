@@ -1,0 +1,99 @@
+{
+  "id": "5-l2-internal-talent-acquisition",
+  "persona": "L2 Internal: Talent Acquisition",
+  "fictional": true,
+  "notes": "Internal Functions track, Talent Acquisition sub-function. Fiscal year starts in January. Q4 has only a people item. The miss is empty. Client names masked. Short length.",
+  "input": {
+    "profile": {
+      "name": "Mirela Duncan",
+      "roleTitle": "Senior Talent Acquisition Partner",
+      "track": "internal",
+      "subFunction": "talent-acquisition",
+      "level": "L2",
+      "periodStartMonth": 1
+    },
+    "form": { "useStandardSections": true },
+    "preferences": { "mentionClientNames": "no", "tone": "plain", "length": "short" },
+    "contributions": [
+      {
+        "quarter": "Q1",
+        "what": "Cut the hiring process for graduate roles from five steps to three.",
+        "situation": "Graduates were accepting other offers while waiting for our decision.",
+        "result": "Time-to-hire for graduates fell from 41 to 27 days.",
+        "evidence": "Hiring dashboard, Q1 vs Q4 last year"
+      },
+      {
+        "quarter": "Q1",
+        "what": "Filled 18 engineering roles for the new Larkspur Retail account team.",
+        "result": "All roles filled 2 weeks before the project start.",
+        "evidence": ""
+      },
+      {
+        "quarter": "Q2",
+        "what": "Started a referral drive for hard-to-fill data roles.",
+        "result": "Referrals rose from 8% to 22% of data hires; cost per hire fell 30%.",
+        "evidence": "Referral report, June; finance cost-per-hire sheet"
+      },
+      {
+        "quarter": "Q3",
+        "what": "Rewrote 25 job descriptions in plain language with hiring managers.",
+        "result": "Applications per role rose by about a third.",
+        "evidence": ""
+      },
+      {
+        "quarter": "Q3",
+        "what": "Improved the offer-to-join ratio by calling every candidate weekly between offer and joining.",
+        "result": "Offer-to-join ratio rose from 71% to 86%.",
+        "evidence": "Offer tracker, Q3; HR leadership update, 4 Oct"
+      }
+    ],
+    "appreciation": [
+      {
+        "quarter": "Q2",
+        "from": "Head of data engineering",
+        "forWhat": "Filling 6 data roles in one month",
+        "evidence": "Email, 19 Jun"
+      }
+    ],
+    "people": [
+      {
+        "when": "Q4",
+        "who": "4 hiring managers",
+        "how": "Ran structured interview training",
+        "result": "All 4 now use the shared scorecard"
+      }
+    ],
+    "learning": {
+      "certifications": [{ "name": "Talent acquisition analytics certificate", "date": "May 2026" }],
+      "skills": [{ "skill": "Recruitment data analysis", "appliedWhere": "Monthly hiring dashboard" }]
+    },
+    "miss": { "what": "", "changed": "" },
+    "nextYear": {
+      "goals": ["Keep graduate time-to-hire under 25 days all year", "Raise offer-to-join ratio to 90% by Q2"],
+      "certifications": [],
+      "aspiration": "Talent acquisition lead"
+    }
+  },
+  "expect": {
+    "levelEmphasis": "helped juniors",
+    "trackMetric": "offer-to-join ratio",
+    "subFunctionName": "Talent Acquisition / Recruitment",
+    "subFunctionFocus": "cost per hire",
+    "quarterMonths": { "Q1": "Jan–Mar", "Q4": "Oct–Dec" },
+    "missingEvidence": ["Q1-C2", "Q3-C1"],
+    "emptyQuarters": [],
+    "evidenceCount": { "withEvidence": 4, "total": 6 },
+    "masking": true,
+    "clientNames": ["Larkspur Retail"],
+    "budgets": [
+      { "name": "Key results", "words": 50 },
+      { "name": "Client / stakeholder impact", "words": 50 },
+      { "name": "Innovation & improvement", "words": 50 },
+      { "name": "People & collaboration", "words": 50 },
+      { "name": "Learning & growth", "words": 50 },
+      { "name": "Next year goals", "words": 50 }
+    ],
+    "weightWarning": false,
+    "noInputBlocks": ["One miss and what changed"]
+  }
+}
