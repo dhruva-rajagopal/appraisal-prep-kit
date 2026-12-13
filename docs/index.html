@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Privacy: only this site's own files may load. No external scripts, styles, fonts or network calls. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Prepare a crisp, evidence-based self-appraisal. Builds a ready-to-paste prompt for the AI assistant you already use. Runs entirely in your browser.">
+  <title>Appraisal Prep Kit</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the form</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <h1>Appraisal Prep Kit</h1>
+      <p class="lede">Turn your year into a crisp, evidence-based self-appraisal. Answer the questions,
+        then paste the prompt into the AI assistant you already use.</p>
+      <ol class="steps">
+        <li><strong>Collect</strong> your evidence, quarter by quarter.</li>
+        <li><strong>Fill in</strong> the form below. Fields marked <span class="req" aria-hidden="true">*</span><span class="visually-hidden">with an asterisk</span> are required.</li>
+        <li><strong>Build</strong> your prompt, copy it and paste it into your AI assistant.</li>
+      </ol>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <noscript>
+      <p class="notice notice-error">This page needs JavaScript to build your prompt. Nothing is sent anywhere: it all runs in your browser.</p>
+    </noscript>
+
+    <section class="toolbar" aria-label="Samples and draft">
+      <div class="toolbar-row">
+        <label for="sample-track">Load a sample</label>
+        <div class="inline-controls">
+          <select id="sample-track"></select>
+          <button type="button" id="load-sample" class="btn btn-secondary">Load sample (fictional)</button>
+        </div>
+      </div>
+      <div class="toolbar-row">
+        <label class="check">
+          <input type="checkbox" id="save-draft">
+          <span>Save draft on this device</span>
+        </label>
+        <button type="button" id="clear-all" class="btn btn-danger">Clear all</button>
+      </div>
+      <p id="toolbar-status" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <form id="appraisal-form" novalidate>
+      <section class="card" aria-labelledby="h-profile">
+        <h2 id="h-profile"><span class="num">1</span> Profile</h2>
+        <div class="grid" id="profile-fields"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-form">
+        <h2 id="h-form"><span class="num">2</span> Your company's form</h2>
+        <p class="section-intro">Paste the section names and weightage from your appraisal form, or use the standard sections.</p>
+        <div id="form-fields"></div>
+        <div id="budget-preview" class="budget-preview" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-prefs">
+        <h2 id="h-prefs"><span class="num">3</span> Preferences</h2>
+        <div class="grid" id="preference-fields"></div>
+      </section>
+
+      <section class="card card-guide" aria-labelledby="h-guide">
+        <h2 id="h-guide"><span class="num">4</span> Recall guide</h2>
+        <details id="recall-guide" open>
+          <summary>Show or hide the recall guide</summary>
+          <div id="recall-guide-body"></div>
+        </details>
+      </section>
+
+      <section class="card" aria-labelledby="h-contrib">
+        <h2 id="h-contrib"><span class="num">5</span> Contributions by quarter</h2>
+        <p class="section-intro">Up to 3 per quarter. At least 3 in total are required.
+          <span id="period-reminder"></span></p>
+        <div id="quarters"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-appreciation">
+        <h2 id="h-appreciation"><span class="num">6</span> Appreciation</h2>
+        <p class="section-intro">Thanks or recognition you received, and where the message is.</p>
+        <div id="appreciation-rows" class="rows"></div>
+        <button type="button" class="btn btn-secondary btn-add" id="add-appreciation">Add appreciation</button>
+      </section>
+
+      <section class="card" aria-labelledby="h-people">
+        <h2 id="h-people"><span class="num">7</span> People</h2>
+        <p class="section-intro">Mentoring, hiring or knowledge sharing.</p>
+        <div id="people-rows" class="rows"></div>
+        <button type="button" class="btn btn-secondary btn-add" id="add-people">Add people item</button>
+      </section>
+
+      <section class="card" aria-labelledby="h-learning">
+        <h2 id="h-learning"><span class="num">8</span> Learning</h2>
+        <h3>Certifications</h3>
+        <div id="cert-rows" class="rows"></div>
+        <button type="button" class="btn btn-secondary btn-add" id="add-cert">Add certification</button>
+        <h3>Skills learned and where you applied them</h3>
+        <div id="skill-rows" class="rows"></div>
+        <button type="button" class="btn btn-secondary btn-add" id="add-skill">Add skill</button>
+      </section>
+
+      <section class="card" aria-labelledby="h-miss">
+        <h2 id="h-miss"><span class="num">9</span> One miss and what changed</h2>
+        <div id="miss-fields"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-next">
+        <h2 id="h-next"><span class="num">10</span> Next year</h2>
+        <div id="next-fields"></div>
+      </section>
+
+      <section class="card build" aria-label="Build your prompt">
+        <p class="meter-line">
+          <label for="evidence-meter" id="evidence-meter-label">Evidence</label>
+          <meter id="evidence-meter" min="0" max="1" value="0" low="0.5" high="0.8" optimum="1"></meter>
+          <span id="evidence-meter-text" aria-live="polite">No items yet</span>
+        </p>
+        <button type="submit" class="btn btn-primary btn-build">Build my prompt</button>
+        <div id="errors" class="notice notice-error" role="alert" tabindex="-1" hidden></div>
+      </section>
+    </form>
+
+    <section id="output" class="card output" aria-labelledby="h-output" hidden>
+      <h2 id="h-output" tabindex="-1">Your prompt</h2>
+      <div id="warnings" class="notice notice-warning" hidden></div>
+      <p id="stale-note" class="notice notice-info" hidden>You changed the form after building. Select “Build my prompt” again to update.</p>
+      <p class="output-meta"><span id="output-evidence"></span> · <span id="output-chars"></span></p>
+      <label for="prompt-text" class="visually-hidden">Generated prompt</label>
+      <textarea id="prompt-text" readonly rows="16" spellcheck="false"></textarea>
+      <div class="actions">
+        <button type="button" id="copy-prompt" class="btn btn-primary">Copy</button>
+        <button type="button" id="download-prompt" class="btn btn-secondary">Download .txt</button>
+        <span id="copy-status" class="status" role="status" aria-live="polite"></span>
+      </div>
+      <h3>Paste it into your AI assistant</h3>
+      <p class="section-intro">Each link opens in a new tab. Paste the prompt there. Follow your company's rules on what you paste into AI tools.</p>
+      <ul class="ai-links">
+        <li><a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+        <li><a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+        <li><a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Gemini<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+        <li><a href="https://copilot.microsoft.com/" target="_blank" rel="noopener noreferrer">Copilot<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Runs entirely in your browser. Nothing is sent or stored by this site.</p>
+      <p class="small">Helps you write; does not replace your company's process or your manager's judgement.
+        All samples are fictional.</p>
+    </div>
+  </footer>
+</body>
+</html>

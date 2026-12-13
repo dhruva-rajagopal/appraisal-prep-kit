@@ -644,6 +644,62 @@ describe('Check 9: docs/ contains no external script or font URLs', () => {
   });
 });
 
+describe('Rule 2 (privacy) and Page features: static checks on the page files', () => {
+  const read = (file) => readFileSync(path.join(ROOT, 'docs', file), 'utf8');
+
+  test('no network calls, cookies, analytics or service workers in docs/ scripts', () => {
+    const banned = [
+      ['fetch()', /\bfetch\s*\(/],
+      ['XMLHttpRequest', /XMLHttpRequest/],
+      ['sendBeacon', /sendBeacon/],
+      ['WebSocket', /\bWebSocket\b/],
+      ['EventSource', /\bEventSource\b/],
+      ['document.cookie', /document\.cookie/],
+      ['service worker', /serviceWorker/],
+      ['sessionStorage', /sessionStorage/],
+    ];
+    const scripts = readdirSync(path.join(ROOT, 'docs')).filter((f) => f.endsWith('.js'));
+    const findings = scripts.flatMap((file) => banned.filter(([, re]) => re.test(read(file))).map(([name]) => `${file}: ${name}`));
+    assert.deepEqual(findings, []);
+  });
+
+  test('localStorage is only used inside try/catch, by the draft functions in app.js', () => {
+    for (const file of readdirSync(path.join(ROOT, 'docs')).filter((f) => f.endsWith('.js') && f !== 'app.js')) {
+      assert.ok(!read(file).includes('localStorage'), `${file} must not use storage`);
+    }
+    const app = read('app.js');
+    const calls = [...app.matchAll(/localStorage\.(\w+)\(/g)].map((m) => m[1]).sort();
+    assert.deepEqual(calls, ['getItem', 'removeItem', 'setItem'], 'expected exactly one setItem, removeItem and getItem');
+    for (const fn of ['saveDraft', 'removeDraft', 'readDraft']) {
+      const body = app.slice(app.indexOf(`function ${fn}(`), app.indexOf('\n}\n', app.indexOf(`function ${fn}(`)));
+      assert.match(body, /try \{[\s\S]*localStorage[\s\S]*\} catch/, `${fn} must wrap storage in try/catch`);
+    }
+    assert.match(app, /function saveDraft[\s\S]*?if \(!\$\('#save-draft'\)\.checked\) return;/, 'drafts are saved only when ticked');
+  });
+
+  test('index.html locks the page to its own files and has the required footer', () => {
+    const html = read('index.html');
+    const csp = html.match(/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/)?.[1] ?? '';
+    for (const directive of ["default-src 'none'", "script-src 'self'", "style-src 'self'", "font-src 'none'", "connect-src 'none'"]) {
+      assert.ok(csp.includes(directive), `CSP is missing ${directive}`);
+    }
+    assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>/.test(html), 'no inline scripts');
+    assert.ok(!/\son[a-z]+\s*=/.test(html), 'no inline event handlers');
+    assert.ok(html.includes('<p>Runs entirely in your browser. Nothing is sent or stored by this site.</p>'));
+  });
+
+  test('index.html has the page features from CLAUDE.md', () => {
+    const html = read('index.html');
+    for (const text of ['Build my prompt', '>Copy<', 'Download .txt', 'Load sample (fictional)', 'Save draft on this device', 'Clear all']) {
+      assert.ok(html.includes(text), `missing: ${text}`);
+    }
+    for (const name of ['ChatGPT', 'Claude', 'Gemini', 'Copilot']) {
+      assert.match(html, new RegExp(`<a href="https://[^"]+" target="_blank" rel="noopener noreferrer">${name}<`), `${name} link`);
+    }
+    assert.ok(html.indexOf('id="recall-guide"') < html.indexOf('id="quarters"'), 'recall guide comes before the quarters');
+  });
+});
+
 // ---------------------------------------------------------------------------
 
 describe('Check 10: the prompt for a full persona stays under 12,000 characters', () => {
