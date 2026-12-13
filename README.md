@@ -188,7 +188,7 @@ skipped or a section is empty.
 
 Round 1 (L1 only, 6 checks): ChatGPT 4/6, Gemini 3/6, Perplexity 6/6.
 
-**What went wrong:** Gemini tagged next-year goals `[add evidence]` in all 4 personas. Gemini
+**What went wrong:** Gemini (all 4) and Perplexity (L1) tagged next-year goals `[add evidence]`. Gemini
 and Perplexity treated the L2 Situation as solved ("no more weekend outages"). Not scored, but
 found: ChatGPT and Perplexity dropped the certification when the form had no Learning section
 (L3, L4), and People and skills had no evidence field.

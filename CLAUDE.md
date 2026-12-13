@@ -93,7 +93,7 @@ The example changes with the selected track.
    counted as a gap in "Before you submit", and the prompt says "Q2: skipped (reason)".
    The at-least-3 rule still applies.
 6. **Appreciation:** quarter, from (role, name optional), for what, evidence.
-7. **People:** mentoring, hiring or knowledge sharing: when, who (role or count), how, result.
+7. **People:** mentoring, hiring or knowledge sharing: when, who (role or count), how, result, evidence (optional).
 8. **Learning:** certifications (name, date, evidence: credential ID or link), skills learned and where they were applied.
 9. **One miss and what changed.**
 10. **Next year:** goals, certifications planned, role aspiration.

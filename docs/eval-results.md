@@ -65,10 +65,11 @@ For comparison, round 1 (L1 only, 6 checks): ChatGPT 4/6, Gemini 3/6, Perplexity
 
 ### Failures in round 2
 
-- **Gemini tagged next-year goals `[add evidence]`** in all 4 personas.
+- **Gemini (all 4) and Perplexity (L1) tagged next-year goals `[add evidence]`.**
 - **Gemini and Perplexity treated the L2 Situation as solved** ("no more weekend outages"), when
   the Situation was only background.
-- **Perplexity's L1 miss (9/10):** which check failed was not recorded.
+- **Perplexity's L1 miss (9/10)** was check 11: it tagged next-year goals `[add evidence]` and
+  listed them under items with no evidence.
 
 **Not scored, but found:**
 
