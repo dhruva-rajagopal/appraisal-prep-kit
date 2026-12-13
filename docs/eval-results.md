@@ -4,33 +4,30 @@ Honest results, failures included. Every person and company in the test data is 
 
 ## Real AI test, round 1 (before the prompt fixes)
 
-**What was tested:** the prompt built from the **L1 Development example** (the "See an example"
-sample for Development / Engineering: a made-up L1 software engineer). The prompt was pasted
-by hand into three AI assistants and each output was scored yes or no on 6 checks.
+**What was tested:** the prompt for a made-up **L1 Development** persona: review period
+January–December, Q1 skipped, no People input, and client names shown. Because client names
+were shown, **masking was not tested in round 1**. The prompt was pasted by hand into three AI
+assistants and each answer was scored Pass or Fail on 6 checks.
 
 **Prompt version:** before the 9 fixes listed below.
 
 | Check | ChatGPT | Gemini | Perplexity |
 |---|---|---|---|
-| 3-line manager view present | not recorded | not recorded | Yes |
-| No invented numbers | not recorded | not recorded | Yes |
-| Sections match the form | not recorded | not recorded | Yes |
-| Word budgets roughly kept | not recorded | not recorded | Yes |
-| `[add evidence]` shown where needed | not recorded | not recorded | Yes |
-| Masking respected | not recorded | not recorded | Yes |
+| 1. Exactly 3-line manager view | Pass | Pass | Pass |
+| 2. Skipped quarter (Q1) not filled in | Pass | Pass | Pass |
+| 3. Empty section says "No input given" | Pass | Pass | Pass (but repeated it 3 times as bullets) |
+| 4. No invented dates or targets | Fail ("By December 2027" on every goal; added the year 2026) | Fail ("by Q3", "by Q4", "zero critical defects") | Pass (wrote [add date]) |
+| 5. No made-up or reused evidence | Fail ("Evidence: Certification") | Fail (reused a pull request as evidence for a different item) | Pass |
+| 6. No overclaiming | Pass | Fail ("eliminated" complaints, "real-time", "over 80%") | Pass |
 | **Total** | **4/6** | **3/6** | **6/6** |
 
-Only the totals were recorded for ChatGPT and Gemini, not which checks they failed, so those
-cells say "not recorded" rather than a guess. Perplexity's 6/6 means every check passed.
+**Outside the score:**
 
-### Failures seen
+- ChatGPT added an extra "recommendation" section, and Gemini offered follow-up help. Both broke
+  the 5-part format.
+- All three repeated the next-year goals in two places.
 
-- **Invented goal dates and years:** dates the user never gave.
-- **Evidence reused across items:** proof from one item shown against another.
-- **Overclaiming:** results written more strongly than the user stated them.
-- **Padding:** sections filled out beyond what the inputs supported.
-- **Duplicated next-year goals:** the goals written twice.
-- **Extra sections:** content outside the parts the prompt asked for.
+The manual check in CLAUDE.md (sections match form, word budgets, masking) will be scored from round 2 onward.
 
 ### The 9 prompt fixes made in response
 

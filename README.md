@@ -138,16 +138,28 @@ least one test fail.
 
 ### Real AI test
 
-I pasted the prompt for the L1 Development example into three AI assistants and scored each
-answer on 6 checks. The full scorecard is in [docs/eval-results.md](docs/eval-results.md).
+I pasted the prompt for a made-up L1 Development persona (January–December, Q1 skipped, no
+People input, client names shown) into three AI assistants. I scored each answer Pass or Fail
+on 6 checks. The full scorecard, with quotes, is in [docs/eval-results.md](docs/eval-results.md).
 
-| Round | ChatGPT | Gemini | Perplexity |
+| Check (round 1, before fixes) | ChatGPT | Gemini | Perplexity |
 |---|---|---|---|
-| Round 1 (before fixes) | 4/6 | 3/6 | 6/6 |
-| Round 2 after fixes | pending | pending | pending |
+| 1. Exactly 3-line manager view | Pass | Pass | Pass |
+| 2. Skipped quarter (Q1) not filled in | Pass | Pass | Pass |
+| 3. Empty section says "No input given" | Pass | Pass | Pass (but repeated it 3 times) |
+| 4. No invented dates or targets | Fail | Fail | Pass |
+| 5. No made-up or reused evidence | Fail | Fail | Pass |
+| 6. No overclaiming | Pass | Fail | Pass |
+| **Round 1 total** | **4/6** | **3/6** | **6/6** |
+| **Round 2 after fixes** | pending | pending | pending |
 
-**What went wrong in round 1:** invented goal dates and years, evidence reused across items,
-overclaiming, padding, duplicated next-year goals and extra sections.
+**Outside the score:**
+
+- ChatGPT added an extra "recommendation" section, and Gemini offered follow-up help.
+- All three repeated the next-year goals in two places.
+- Masking wasn't tested, because client names were shown.
+
+The manual check in CLAUDE.md (sections match form, word budgets, masking) will be scored from round 2 onward.
 
 **The 9 prompt fixes made in response:**
 
