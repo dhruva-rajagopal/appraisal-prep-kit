@@ -80,9 +80,9 @@
     "subFunctionName": "Talent Acquisition / Recruitment",
     "subFunctionFocus": "cost per hire",
     "quarterMonths": { "Q1": "Jan–Mar", "Q4": "Oct–Dec" },
-    "missingEvidence": ["Q1-C2", "Q3-C1", "Y-CERT1"],
+    "missingEvidence": ["Q1-C2", "Q3-C1", "Q4-P1", "Y-CERT1"],
     "emptyQuarters": [],
-    "evidenceCount": { "withEvidence": 4, "total": 7 },
+    "evidenceCount": { "withEvidence": 4, "total": 8 },
     "masking": true,
     "clientNames": ["Larkspur Retail"],
     "budgets": [

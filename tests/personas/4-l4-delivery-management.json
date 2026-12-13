@@ -127,19 +127,19 @@
         "when": "Q1",
         "who": "12 new joiners",
         "how": "Interviewed and approved hires for the recovery team",
-        "result": "Team ready within 6 weeks"
+        "result": "Team ready within 6 weeks", "evidence": "Hiring tracker, Q1"
       },
       {
         "when": "Q3",
         "who": "3 team leads",
         "how": "Leadership programme with monthly 1:1 coaching",
-        "result": "All 3 promoted to delivery manager"
+        "result": "All 3 promoted to delivery manager", "evidence": "Promotion letters, Mar"
       },
       {
         "when": "Whole year",
         "who": "Portfolio of 180 people",
         "how": "Quarterly town halls and open office hours",
-        "result": "Engagement score rose from 64 to 78"
+        "result": "Engagement score rose from 64 to 78", "evidence": "Engagement survey report, Q4"
       }
     ],
     "learning": {
@@ -169,7 +169,7 @@
     "quarterMonths": { "Q1": "Apr–Jun", "Q4": "Jan–Mar" },
     "missingEvidence": ["Q3-C3"],
     "emptyQuarters": [],
-    "evidenceCount": { "withEvidence": 15, "total": 16 },
+    "evidenceCount": { "withEvidence": 18, "total": 19 },
     "masking": false,
     "clientNames": ["Copperleaf Health", "Larkspur Retail"],
     "budgets": [

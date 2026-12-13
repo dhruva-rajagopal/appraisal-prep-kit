@@ -217,6 +217,7 @@ export const FIELDS = {
   peopleWho: { label: 'Who', required: false, hint: 'Their role or how many people.', example: '2 new joiners' },
   peopleHow: { label: 'How', required: false, hint: 'Mentoring, hiring, interviews or knowledge sharing.', example: 'Weekly pairing sessions for 8 weeks' },
   peopleResult: { label: 'Result', required: false, hint: 'What they can now do, or what changed.', example: 'Both now handle P3 tickets on their own' },
+  peopleEvidence: { label: 'Evidence', required: false, hint: 'Where it is proven: feedback email, session invite, training record.', example: 'Onboarding tracker, Sep' },
 
   // 8. Learning
   certName: { label: 'Certification', required: false, hint: 'Full certification name.', example: 'ITIL 4 Foundation' },

@@ -118,7 +118,7 @@ quarter isn't counted as a gap.
 
 ## Testing
 
-**134 automated tests pass** (`npm test`, Node's built-in test runner, no dependencies). They check:
+**139 automated tests pass** (`npm test`, Node's built-in test runner, no dependencies). They check:
 
 - **6 fictional personas** covering all 4 levels and all 5 tracks (two of them in Internal
   Functions). Each gets the right level emphasis and track metrics.
@@ -132,7 +132,7 @@ quarter isn't counted as a gap.
   in any file.
 - The **full prompt stays under 12,000 characters**.
 
-**Deliberate breaks.** I broke the code on purpose 14 times: for example removing the
+**Deliberate breaks.** I broke the code on purpose 21 times: for example removing the
 no-invent rule, reversing the quarter order and undoing each prompt fix. Every break made at
 least one test fail.
 
@@ -151,7 +151,6 @@ on 6 checks. The full scorecard, with quotes, is in [docs/eval-results.md](docs/
 | 5. No made-up or reused evidence | Fail | Fail | Pass |
 | 6. No overclaiming | Pass | Fail | Pass |
 | **Round 1 total** | **4/6** | **3/6** | **6/6** |
-| **Round 2 after fixes** | pending | pending | pending |
 
 **Outside the score:**
 
@@ -172,6 +171,37 @@ Checks 7–11 were added after round 1 and will be scored from round 2 onward.
 7. Output only the parts asked for: no introduction, closing advice or offers to help.
 8. Certifications get an optional Evidence field (credential ID or link) that counts in the evidence meter.
 9. "Before you submit" shows each item in full, never cut short.
+
+#### Round 2 (Development track, after 9 fixes)
+
+All 4 Development personas (L1 to L4), scored on the 11 checks. Scores count passes over the
+checks that apply: masking only when names are masked, and checks 2–3 only when a quarter is
+skipped or a section is empty.
+
+| Persona | ChatGPT | Gemini | Perplexity |
+|---|---|---|---|
+| L1 Contributor | 10/10 | 9/10 | 9/10 |
+| L2 Senior | 9/9 | 7/9 | 8/9 |
+| L3 Lead | 10/10 | 9/10 | 10/10 |
+| L4 Leader | 8/8 | 7/8 | 8/8 |
+| **Total** | **37/37** | **32/37** | **35/37** |
+
+Round 1 (L1 only, 6 checks): ChatGPT 4/6, Gemini 3/6, Perplexity 6/6.
+
+**What went wrong:** Gemini tagged next-year goals `[add evidence]` in all 4 personas. Gemini
+and Perplexity treated the L2 Situation as solved ("no more weekend outages"). Not scored, but
+found: ChatGPT and Perplexity dropped the certification when the form had no Learning section
+(L3, L4), and People and skills had no evidence field.
+
+**Fixes A–E made in response:**
+
+- **A.** Goals, skills and the miss never take an evidence tag; goals show `[add date]` or `[add target]` inline only where missing.
+- **B.** People items get an optional Evidence field, counted like certifications.
+- **C.** The Situation is background only, never claimed as solved unless the Result says so.
+- **D.** Every input appears in a section; nothing is dropped, especially certifications and the miss.
+- **E.** The pre-filled checklist no longer lists skipped quarters (the AI kept echoing the line).
+
+**Round 3: pending.**
 
 ## Cost
 

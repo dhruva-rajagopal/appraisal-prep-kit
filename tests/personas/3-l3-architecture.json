@@ -89,9 +89,9 @@
     "levelEmphasis": "improvements that stuck",
     "trackMetric": "risks avoided",
     "quarterMonths": { "Q1": "Apr–Jun", "Q4": "Jan–Mar" },
-    "missingEvidence": ["Q2-C2", "Q4-C1"],
+    "missingEvidence": ["Q1-P1", "Q2-C2", "Q4-C1"],
     "emptyQuarters": [],
-    "evidenceCount": { "withEvidence": 6, "total": 8 },
+    "evidenceCount": { "withEvidence": 6, "total": 9 },
     "masking": true,
     "clientNames": ["Tidewell Logistics"],
     "budgets": [

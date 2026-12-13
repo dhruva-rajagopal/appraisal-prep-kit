@@ -99,7 +99,7 @@
         "when": "Whole year",
         "who": "Delivery managers (about 40)",
         "how": "Quarterly briefings on visa timelines",
-        "result": "Fewer last-minute mobility requests"
+        "result": "Fewer last-minute mobility requests", "evidence": "Briefing invites and slides"
       }
     ],
     "learning": {
@@ -125,9 +125,9 @@
     "subFunctionName": "Global Mobility & Immigration (Visa)",
     "subFunctionFocus": "Visa turnaround time",
     "quarterMonths": { "Q1": "Jan–Mar", "Q4": "Oct–Dec" },
-    "missingEvidence": ["Q2-C2", "Q4-C2", "Y-A1"],
+    "missingEvidence": ["Q2-C2", "Q3-P1", "Q4-C2", "Y-A1"],
     "emptyQuarters": [],
-    "evidenceCount": { "withEvidence": 9, "total": 12 },
+    "evidenceCount": { "withEvidence": 10, "total": 14 },
     "masking": true,
     "clientNames": ["Copperleaf Health"],
     "budgets": [

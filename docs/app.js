@@ -361,6 +361,7 @@ const ROW_TYPES = {
       { field: 'peopleWho', key: 'who' },
       { field: 'peopleHow', key: 'how', wide: true },
       { field: 'peopleResult', key: 'result', wide: true },
+      { field: 'peopleEvidence', key: 'evidence', wide: true },
     ],
   },
   cert: {

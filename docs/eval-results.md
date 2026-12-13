@@ -43,7 +43,49 @@ Checks 7–11 were added after round 1 and will be scored from round 2 onward.
 | 8 | Certifications get an optional Evidence field (credential ID or link), counted in the evidence meter and "Before you submit" | `8. certifications have an optional Evidence field…` |
 | 9 | "Before you submit" shows each item's full text, never cut with "…" | `9. "Before you submit" shows each item in full…` |
 
-## Real AI test, round 2 (after the fixes)
+## Round 2 (Development track, after 9 fixes)
+
+**What was tested:** the prompts for all 4 made-up Development personas (L1 Contributor,
+L2 Senior, L3 Lead, L4 Leader), built after the 9 round-1 fixes. Each prompt was pasted by hand
+into three AI assistants, and each answer was scored Pass or Fail on the 11 checks in CLAUDE.md.
+
+**How it is scored:** Pass counts over the checks that apply. Check 7 (masking) applies only when
+client names are masked. Checks 2–3 apply only when a quarter is skipped or a section is empty.
+That's why the personas have different totals.
+
+| Persona | ChatGPT | Gemini | Perplexity |
+|---|---|---|---|
+| L1 Contributor | 10/10 | 9/10 | 9/10 |
+| L2 Senior | 9/9 | 7/9 | 8/9 |
+| L3 Lead | 10/10 | 9/10 | 10/10 |
+| L4 Leader | 8/8 | 7/8 | 8/8 |
+| **Total** | **37/37** | **32/37** | **35/37** |
+
+For comparison, round 1 (L1 only, 6 checks): ChatGPT 4/6, Gemini 3/6, Perplexity 6/6.
+
+### Failures in round 2
+
+- **Gemini tagged next-year goals `[add evidence]`** in all 4 personas.
+- **Gemini and Perplexity treated the L2 Situation as solved** ("no more weekend outages"), when
+  the Situation was only background.
+- **Perplexity's L1 miss (9/10):** which check failed was not recorded.
+
+**Not scored, but found:**
+
+- ChatGPT and Perplexity **dropped the certification** when the form had no Learning section (L3, L4).
+- People and skills had **no evidence field**.
+
+### Fixes A–E made in response
+
+| Fix | What changed | Test that guards it |
+|---|---|---|
+| A | Next-year goals, skills learned and the miss never take an evidence tag. Goal bullets don't end with (Evidence: …); `[add date]` or `[add target]` appear inline only where one is missing. Goals, skills and the miss are never listed as missing evidence | `A. goals, skills and the miss never take an evidence tag…` |
+| B | People items get an optional Evidence field, counted in the evidence meter and "Before you submit", like certifications. Skills stay without one, by fix A | `B. People items have an optional Evidence field…` |
+| C | "The Situation is background only. Never claim it was solved, removed or ended unless my Result says so." | `C. the Situation is background only` |
+| D | "Every input must appear in the sections…; never drop it, especially certifications and the miss. The Top 5 list may leave things out." | `D. nothing is dropped…` |
+| E | The "Skipped quarters (not gaps, do not list them)" line is gone from the pre-filled "Before you submit" block, because the AI kept echoing it. The rule that skipped quarters aren't gaps stays | `E. no "Skipped quarters" line…` |
+
+## Round 3
 
 **Pending.** Not run yet. No results are recorded here until it is.
 
@@ -69,5 +111,12 @@ passed.
 | Fix 7 removed: no-extras rule | 1 |
 | Fix 8 undone: certificate evidence ignored | 4 |
 | Fix 9 undone: checklist items cut at 70 characters | 1 |
+| Fix A removed: goals/skills/miss no-tag rule | 1 |
+| Fix A undone: goals listed as missing evidence | 7 |
+| Fix B undone: People evidence ignored | 7 |
+| Fix B undone: People Evidence field missing from the page | 1 |
+| Fix C removed: Situation rule | 1 |
+| Fix D removed: nothing-dropped rule | 1 |
+| Fix E undone: "Skipped quarters" line put back | 2 |
 
-All 14 breaks were caught.
+All 21 breaks were caught.

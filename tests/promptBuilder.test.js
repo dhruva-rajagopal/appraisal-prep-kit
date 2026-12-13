@@ -880,7 +880,7 @@ describe('Skipped quarters', () => {
     const { prompt } = build(input);
     const checklist = between(prompt, '**Before you submit:**', '## My inputs');
     assert.ok(checklist.includes('Quarters with no input: none.'), checklist);
-    assert.ok(checklist.includes('Skipped quarters (not gaps, do not list them): Q4.'), checklist);
+    assert.ok(!checklist.includes('Skipped quarters'), 'no skipped-quarters line in the pre-filled checklist');
     assert.match(prompt, /A quarter marked "skipped" is not a gap/);
   });
 
@@ -1170,5 +1170,79 @@ describe('Prompt fixes from real AI testing', () => {
     assert.ok(itemLines.length > 0);
     for (const l of itemLines) assert.ok(!l.includes('…'), `cut item: ${l}`);
     assert.ok(checklist.includes('Show each item\'s full text; never shorten it with "…".'), 'the AI is told not to cut items');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Round 2 fixes from real AI testing (all 4 Development personas). One test per fix.
+
+describe('Round 2 fixes from real AI testing', () => {
+  const checklistOf = (prompt) => between(prompt, '**Before you submit:**', '## My inputs');
+
+  test('A. goals, skills and the miss never take an evidence tag or appear as missing evidence', () => {
+    const input = clone(persona('2').input);
+    input.learning.skills = [{ skill: 'Terraform modules', appliedWhere: '' }];
+    input.miss = { what: 'Shipped the export feature a sprint late.', changed: 'I now flag scope changes on day one.' };
+    input.nextYear.goals = ['Lead the payments re-platform'];
+    const { prompt } = build(input);
+    assert.ok(prompt.includes('Next-year goals, skills learned and the miss never take an evidence tag. Goal bullets do not end with (Evidence: …); show [add date] or [add target] inline only where one is missing. Never list goals, skills or the miss under items with no evidence.'));
+    assert.ok(prompt.includes('goal, skill and miss bullets take no evidence tag'), 'the output format repeats the exception');
+    assert.ok(between(prompt, '## Output format', '## My inputs').includes('where one is missing, inline; no evidence tag'), 'goal instructions say no evidence tag');
+    const gaps = evidenceGaps(input);
+    for (const item of gaps.missing) assert.ok(['contribution', 'appreciation', 'people', 'certification'].includes(item.kind), item.kind);
+    const checklist = checklistOf(prompt);
+    for (const text of ['Lead the payments re-platform', 'Terraform modules', 'Shipped the export feature a sprint late.']) {
+      assert.ok(!checklist.includes(text), `"${text}" must not be listed as missing evidence`);
+    }
+  });
+
+  test('B. People items have an optional Evidence field, counted in the meter and "Before you submit"', () => {
+    assert.equal(FIELDS.peopleEvidence.label, 'Evidence');
+    assert.equal(FIELDS.peopleEvidence.required, false);
+    const app = readFileSync(path.join(ROOT, 'docs', 'app.js'), 'utf8');
+    assert.match(app, /\{ field: 'peopleEvidence', key: 'evidence'/, 'People rows have the Evidence field');
+
+    const input = clone(persona('3').input);
+    const before = evidenceGaps({ ...input, people: [] });
+    input.people = [
+      { when: 'Q2', who: '2 architects', how: 'Design review coaching', result: 'Both lead reviews', evidence: 'Review calendar, May' },
+      { when: 'Whole year', who: 'Engineering guild', how: 'Monthly architecture forum', result: '' },
+    ];
+    const gaps = evidenceGaps(input);
+    assert.equal(gaps.total, before.total + 2, 'both People items count in the meter');
+    assert.equal(gaps.withEvidence, before.withEvidence + 1);
+    assert.deepEqual(gaps.missing.find((item) => item.id === 'Y-P1'), { id: 'Y-P1', quarter: null, kind: 'people', label: 'People: Engineering guild, Monthly architecture forum' });
+    assert.ok(!gaps.missing.some((item) => item.id === 'Q2-P1'), 'a People item with evidence is not missing');
+
+    const { prompt } = build(input);
+    assert.ok(prompt.includes('- [Q2-P1] Who: 2 architects | How: Design review coaching | Result: Both lead reviews | Evidence: Review calendar, May'));
+    assert.ok(prompt.includes('- [Y-P1] Who: Engineering guild | How: Monthly architecture forum | Result: none given | Evidence: none given'));
+    const checklist = checklistOf(prompt);
+    assert.ok(checklist.includes('[Y-P1] People: Engineering guild, Monthly architecture forum'));
+    assert.ok(!checklist.includes('Q2-P1'));
+  });
+
+  test('C. the Situation is background only', () => {
+    for (const p of personas) {
+      assert.ok(build(p.input).prompt.includes('The Situation is background only. Never claim it was solved, removed or ended unless my Result says so.'), p.id);
+    }
+  });
+
+  test('D. nothing is dropped: every input appears in a section', () => {
+    for (const p of personas) {
+      assert.ok(build(p.input).prompt.includes('Every input must appear in the sections. If one does not fit any section, put it in the closest section; never drop it, especially certifications and the miss. The Top 5 list may leave things out.'), p.id);
+    }
+  });
+
+  test('E. no "Skipped quarters" line in the pre-filled checklist, but the not-a-gap rule stays', () => {
+    const input = clone(persona('1').input);
+    input.skippedQuarters = [{ quarter: 'Q4', reason: 'Parental leave' }];
+    const { prompt } = build(input);
+    const checklist = checklistOf(prompt);
+    assert.ok(!/skipped/i.test(checklist), checklist);
+    assert.ok(!prompt.includes('not gaps, do not list them'));
+    assert.ok(prompt.includes('A quarter marked "skipped" is not a gap: I had nothing to report for it. Do not list it in "Before you submit" and do not fill it with anything.'));
+    assert.ok(prompt.includes('Q4: skipped (Parental leave).'), 'the quarter itself still says it was skipped');
+    assert.deepEqual(evidenceGaps(input).emptyQuarters, []);
   });
 });

@@ -114,7 +114,7 @@
         "when": "Q2",
         "who": "2 junior developers",
         "how": "Weekly pairing sessions for 10 weeks",
-        "result": "Both now own features end to end"
+        "result": "Both now own features end to end", "evidence": "Pairing schedule and their feature tickets"
       },
       {
         "when": "Whole year",
@@ -147,9 +147,9 @@
     "levelEmphasis": "fixed problems before being asked",
     "trackMetric": "release frequency",
     "quarterMonths": { "Q1": "Jan–Mar", "Q4": "Oct–Dec" },
-    "missingEvidence": ["Q2-C3", "Q4-C2", "Q4-A1"],
+    "missingEvidence": ["Q2-C3", "Q4-C2", "Q4-A1", "Y-P1"],
     "emptyQuarters": [],
-    "evidenceCount": { "withEvidence": 12, "total": 15 },
+    "evidenceCount": { "withEvidence": 13, "total": 17 },
     "masking": false,
     "clientNames": ["Ferncastle Insurance"],
     "budgets": [

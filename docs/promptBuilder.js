@@ -58,7 +58,7 @@ function yesNo(value) {
 
 const CONTRIBUTION_KEYS = ['what', 'result', 'evidence', 'situation'];
 const APPRECIATION_KEYS = ['from', 'forWhat', 'evidence'];
-const PEOPLE_KEYS = ['who', 'how', 'result'];
+const PEOPLE_KEYS = ['who', 'how', 'result', 'evidence'];
 
 // ---------- quarters ----------
 
@@ -244,6 +244,7 @@ function normalise(input) {
         who: text(item.who),
         how: text(item.how),
         result: text(item.result),
+        evidence: text(item.evidence),
       })),
     learning: {
       certifications: (Array.isArray(learning.certifications) ? learning.certifications : [])
@@ -384,15 +385,19 @@ export function validateInput(input) {
 
 // ---------- evidence gaps ----------
 
-// Lists items (contributions, appreciation and certifications) with no evidence, and quarters
-// with no input. Labels are the item's full text, never shortened.
+// Lists items (contributions, appreciation, people and certifications) with no evidence, and
+// quarters with no input. Labels are the item's full text, never shortened. Next-year goals,
+// skills and the miss never take evidence, so they are never listed here.
 // A skipped quarter is not a gap: it is listed in skippedQuarters, never in emptyQuarters.
 // Returns { total, withEvidence, missing: [{ id, quarter, kind, label }], emptyQuarters, skippedQuarters }.
 export function evidenceGaps(input) {
   const data = normalise(input);
-  const { byQuarter, appreciationNoQuarter, certifications } = withIds(data);
+  const { byQuarter, appreciationNoQuarter, peopleWholeYear, certifications } = withIds(data);
   const items = [];
   const appreciationLabel = (item) => `Appreciation from ${item.from || 'someone'}${item.forWhat ? ` for ${item.forWhat}` : ''}`;
+  const peopleLabel = (item) => `People: ${[item.who, item.how].filter(Boolean).join(', ') || item.result}`;
+  const addPeople = (item, quarter) =>
+    items.push({ id: item.id, quarter, kind: 'people', label: peopleLabel(item), evidence: item.evidence });
 
   QUARTERS.forEach((quarter) => {
     byQuarter[quarter].contributions.forEach((item) =>
@@ -401,10 +406,12 @@ export function evidenceGaps(input) {
     byQuarter[quarter].appreciation.forEach((item) =>
       items.push({ id: item.id, quarter, kind: 'appreciation', label: appreciationLabel(item), evidence: item.evidence }),
     );
+    byQuarter[quarter].people.forEach((item) => addPeople(item, quarter));
   });
   appreciationNoQuarter.forEach((item) =>
     items.push({ id: item.id, quarter: null, kind: 'appreciation', label: appreciationLabel(item), evidence: item.evidence }),
   );
+  peopleWholeYear.forEach((item) => addPeople(item, null));
   certifications.forEach((cert) =>
     items.push({ id: cert.id, quarter: null, kind: 'certification', label: `Certification: ${cert.name}${cert.date ? ` (${cert.date})` : ''}`, evidence: cert.evidence }),
   );
@@ -458,7 +465,7 @@ function appreciationLine(item) {
 }
 
 function peopleLine(item) {
-  return `- [${item.id}] Who: ${item.who || 'not given'} | How: ${item.how || 'not given'} | Result: ${item.result || 'none given'}`;
+  return `- [${item.id}] Who: ${item.who || 'not given'} | How: ${item.how || 'not given'} | Result: ${item.result || 'none given'} | Evidence: ${item.evidence || 'none given'}`;
 }
 
 // Builds the prompt. Never throws on bad input: returns { ok: false, errors } instead.
@@ -524,8 +531,10 @@ export function buildPrompt(input) {
     'Use only the facts I give below. Never invent numbers, names, dates or achievements. If something is missing, leave it out or flag it; do not guess.',
     `Never add dates, years, deadlines or targets I didn't give. If a next-year goal has no date or target, write ${ADD_DATE_TAG} or ${ADD_TARGET_TAG}.`,
     `Tag any claim without evidence ${ADD_EVIDENCE_TAG}. Keep the claim, but never make up proof for it.`,
+    `Next-year goals, skills learned and the miss never take an evidence tag. Goal bullets do not end with (Evidence: …); show ${ADD_DATE_TAG} or ${ADD_TARGET_TAG} inline only where one is missing. Never list goals, skills or the miss under items with no evidence.`,
     "Use evidence only exactly as I wrote it for that item. Never reuse one item's evidence for another, and never invent a generic label such as 'Certification'.",
     "Keep each result exactly as strong as I stated it (e.g. 'fell' must not become 'eliminated'). Do not calculate new figures such as percentages; quote mine.",
+    'The Situation is background only. Never claim it was solved, removed or ended unless my Result says so.',
   ];
   if (!data.preferences.mentionClientNames) {
     rules.push('Mask client names: do not name any client. Replace every client name with a neutral description, such as "a European retail client".');
@@ -533,6 +542,7 @@ export function buildPrompt(input) {
   rules.push(
     'Impact first, active voice, no buzzwords (for example "synergy", "passionate", "rockstar").',
     'Do not repeat the same achievement across sections. Put each one where it fits best. Use each input ID in one section only. The Top 5 list may repeat.',
+    'Every input must appear in the sections. If one does not fit any section, put it in the closest section; never drop it, especially certifications and the miss. The Top 5 list may leave things out.',
     `If a section has no input, write one line: "${NO_INPUT}". Never pad it.`,
     ...(data.skipped.size > 0
       ? ['A quarter marked "skipped" is not a gap: I had nothing to report for it. Do not list it in "Before you submit" and do not fill it with anything.']
@@ -548,7 +558,7 @@ export function buildPrompt(input) {
   rules.forEach((rule, index) => line(`${index + 1}. ${rule}`));
   line();
 
-  const goalsRule = `use only the dates and targets I gave, and write ${ADD_DATE_TAG} or ${ADD_TARGET_TAG} where one is missing`;
+  const goalsRule = `use only the dates and targets I gave, and write ${ADD_DATE_TAG} or ${ADD_TARGET_TAG} where one is missing, inline; no evidence tag`;
   let part = 0;
   const partLine = (value) => line(`${++part}. ${value}`);
   line('## Output format');
@@ -556,7 +566,7 @@ export function buildPrompt(input) {
   line('   Line 1: who I am and my biggest result.');
   line('   Line 2: a second key result, with its proof.');
   line('   Line 3: what I will do next year.');
-  partLine(`**Section by section**, in my form's order below, up to ${maxBullets} bullets each (fewer when inputs are thin). Each bullet ends with (Evidence: …), or (Evidence: ${ADD_EVIDENCE_TAG}) if I gave none. Word budget per section:`);
+  partLine(`**Section by section**, in my form's order below, up to ${maxBullets} bullets each (fewer when inputs are thin). Each bullet ends with (Evidence: …), or (Evidence: ${ADD_EVIDENCE_TAG}) if I gave none; goal, skill and miss bullets take no evidence tag. Word budget per section:`);
   budgets.sections.forEach((section) =>
     line(`   - ${section.name} (${formatWeight(section.weight)}): up to ${section.words} words`),
   );
@@ -575,9 +585,6 @@ export function buildPrompt(input) {
     line('   Items with no evidence yet: none in my inputs.');
   }
   line(`   Quarters with no input: ${gaps.emptyQuarters.length > 0 ? gaps.emptyQuarters.join(', ') : 'none'}.`);
-  if (data.skipped.size > 0) {
-    line(`   Skipped quarters (not gaps, do not list them): ${[...data.skipped.keys()].join(', ')}.`);
-  }
   line();
   line(`Output only the ${part} parts above. No introduction, closing advice or offers to help.`);
   line();

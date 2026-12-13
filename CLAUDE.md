@@ -131,28 +131,38 @@ you paste into AI tools.
   - Never add dates, years, deadlines or targets the user didn't give. If a next-year goal
     has no date or target, write `[add date]` or `[add target]`.
   - Tag any claim without evidence `[add evidence]`.
+  - Next-year goals, skills learned and the miss never take an evidence tag. Goal bullets do
+    not end with (Evidence: …); show `[add date]` or `[add target]` inline only where one is
+    missing. Never list goals, skills or the miss under items with no evidence.
   - Use evidence only exactly as the user wrote it for that item. Never reuse one item's
     evidence for another, and never invent a generic label such as 'Certification'.
   - Keep each result exactly as strong as the user stated it (e.g. 'fell' must not become
     'eliminated'). Do not calculate new figures such as percentages; quote the user's.
+  - The Situation is background only. Never claim it was solved, removed or ended unless the
+    user's Result says so.
   - Mask client names when the user chose No.
   - Impact first, active voice, no buzzwords (for example "synergy", "passionate", "rockstar").
   - Do not repeat the same achievement across sections. Use each input ID in one section
     only. The Top 5 list may repeat.
+  - Every input must appear in the sections. If one does not fit any section, put it in the
+    closest section; never drop it, especially certifications and the miss. The Top 5 list
+    may leave things out.
   - Bullets: up to 3 per section (short) or up to 5 (standard); use fewer when inputs are thin.
   - If a section has no input, write one line: "No input given". Never pad it.
+  - A skipped quarter is not a gap. The pre-filled "Before you submit" block does not list
+    skipped quarters.
 - Output format:
   1. **30-second manager view:** exactly 3 lines: who I am and my biggest result; a second
      key result with proof; what I will do next year.
   2. **Section by section** in the user's form order, with the bullet limit above. Each bullet
-     ends with `(Evidence: …)`. Word budget per section is proportional to its weightage:
+     ends with `(Evidence: …)`, except goal, skill and miss bullets. Word budget per section is proportional to its weightage:
      base = 300 words × weight; minimum 40 words, maximum 150 words.
   3. **Top 5 achievements of the year**, ranked.
   4. **Next year goals:** specific and measurable, using only the dates and targets given.
      If the user's form has a section whose name contains "next year" or "goals", drop this
      part and put the measurable goals in that section instead.
   5. **Before you submit:** every `[add evidence]`, `[add date]` and `[add target]` item
-     (certifications without evidence included), plus any quarter with no input. Show each
+     (certifications and People items without evidence included), plus any quarter with no input. Show each
      item's full text; never cut it with "…".
 - After the parts: "Output only the 5 parts above. No introduction, closing advice or offers
   to help." (the count matches the parts actually asked for).
