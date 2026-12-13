@@ -143,7 +143,7 @@
       }
     ],
     "learning": {
-      "certifications": [{ "name": "PMP renewal (60 professional development units)", "date": "Nov 2026" }],
+      "certifications": [{ "name": "PMP renewal (60 professional development units)", "date": "Nov 2026", "evidence": "Renewal confirmation email, 14 Nov" }],
       "skills": [
         { "skill": "Commercial negotiation", "appliedWhere": "Support contract repricing" },
         { "skill": "Healthcare data regulation basics", "appliedWhere": "Patient-records migration" }
@@ -169,7 +169,7 @@
     "quarterMonths": { "Q1": "Apr–Jun", "Q4": "Jan–Mar" },
     "missingEvidence": ["Q3-C3"],
     "emptyQuarters": [],
-    "evidenceCount": { "withEvidence": 14, "total": 15 },
+    "evidenceCount": { "withEvidence": 15, "total": 16 },
     "masking": false,
     "clientNames": ["Copperleaf Health", "Larkspur Retail"],
     "budgets": [

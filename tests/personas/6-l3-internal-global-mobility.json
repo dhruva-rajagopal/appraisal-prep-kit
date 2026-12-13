@@ -103,7 +103,7 @@
       }
     ],
     "learning": {
-      "certifications": [{ "name": "Global mobility specialist certificate", "date": "Mar 2026" }],
+      "certifications": [{ "name": "Global mobility specialist certificate", "date": "Mar 2026", "evidence": "Credential ID GMS-55120" }],
       "skills": [{ "skill": "Workforce demand forecasting", "appliedWhere": "Monthly mobility forecast" }]
     },
     "miss": {
@@ -127,7 +127,7 @@
     "quarterMonths": { "Q1": "Jan–Mar", "Q4": "Oct–Dec" },
     "missingEvidence": ["Q2-C2", "Q4-C2", "Y-A1"],
     "emptyQuarters": [],
-    "evidenceCount": { "withEvidence": 8, "total": 11 },
+    "evidenceCount": { "withEvidence": 9, "total": 12 },
     "masking": true,
     "clientNames": ["Copperleaf Health"],
     "budgets": [

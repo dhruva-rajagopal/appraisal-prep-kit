@@ -147,7 +147,7 @@ describe('Check 3: items without evidence appear in the "Before you submit" list
       }
 
       // Items that do have evidence must not be listed.
-      const listedIds = [...checklist.matchAll(/\[((?:Q[1-4]|Y)-[CAP]\d+)\]/g)].map((m) => m[1]);
+      const listedIds = [...checklist.matchAll(/\[((?:Q[1-4]|Y)-(?:[CAP]|CERT)\d+)\]/g)].map((m) => m[1]);
       assert.deepEqual(listedIds, p.expect.missingEvidence);
 
       const quarters = p.expect.emptyQuarters.length > 0 ? p.expect.emptyQuarters.join(', ') : 'none';
@@ -300,7 +300,7 @@ describe('Check 6: quarters appear in order Q1 → Q4, and an empty section prod
 
   test('the "No input given" rule is in every prompt', () => {
     for (const p of personas) {
-      assert.ok(build(p.input).prompt.includes('If a section has no input, write "No input given". Never pad it.'), p.id);
+      assert.ok(build(p.input).prompt.includes('If a section has no input, write one line: "No input given". Never pad it.'), p.id);
     }
   });
 
@@ -738,12 +738,14 @@ describe('Prompt structure (from "The generated prompt must contain")', () => {
         '**Section by section**',
         '(Evidence: …)',
         '**Top 5 achievements of the year**, ranked',
-        '**Next year goals:** specific and measurable',
         '**Before you submit:**',
         `- Role: ${p.input.profile.roleTitle}`,
       ]) {
         assert.ok(prompt.includes(phrase), `missing: ${phrase}`);
       }
+      // Next-year goals: a separate part, unless the form has its own next-year or goals section.
+      const goalsInForm = p.input.form.useStandardSections || /next[\s-]*year|goals?\b/i.test(p.input.form.sectionsText ?? '');
+      assert.equal(prompt.includes('**Next year goals:** specific and measurable'), !goalsInForm, 'next-year goals part');
       const order = ['## Your role', '## Who will read it', '## About me', '## Rules', '## Output format', '## My inputs', '## Across the year'];
       const positions = order.map((h) => prompt.indexOf(h));
       positions.forEach((pos, i) => assert.notEqual(pos, -1, `missing heading ${order[i]}`));
@@ -1040,3 +1042,133 @@ describe('Field hints read naturally', () => {
   });
 });
 
+
+// ---------------------------------------------------------------------------
+// Prompt fixes from real AI testing. Each test maps to one numbered fix.
+
+describe('Prompt fixes from real AI testing', () => {
+  const outputFormat = (prompt) => between(prompt, '## Output format', '## My inputs');
+  const partTitles = (prompt) =>
+    [...outputFormat(prompt).matchAll(/^(\d+)\. \*\*(.+?):?\*\*/gm)].map((m) => `${m[1]}. ${m[2].replace(/:$/, '')}`);
+  const withForm = (sectionsText) => {
+    const input = clone(persona('2').input);
+    input.form = { useStandardSections: false, sectionsText };
+    return input;
+  };
+
+  test('1. no added dates, years, deadlines or targets; missing ones are tagged', () => {
+    for (const p of personas) {
+      const { prompt } = build(p.input);
+      assert.ok(prompt.includes("Never add dates, years, deadlines or targets I didn't give. If a next-year goal has no date or target, write [add date] or [add target]."), p.id);
+      assert.ok(outputFormat(prompt).includes('write [add date] or [add target] where one is missing'), `${p.id}: goals output`);
+      assert.ok(!prompt.includes('by when'), `${p.id}: the prompt must not ask for a "by when" it was not given`);
+    }
+  });
+
+  test('2. evidence is used only as written for that item', () => {
+    for (const p of personas) {
+      assert.ok(build(p.input).prompt.includes("Use evidence only exactly as I wrote it for that item. Never reuse one item's evidence for another, and never invent a generic label such as 'Certification'."), p.id);
+    }
+  });
+
+  test('3. no overclaiming and no new figures', () => {
+    for (const p of personas) {
+      assert.ok(build(p.input).prompt.includes("Keep each result exactly as strong as I stated it (e.g. 'fell' must not become 'eliminated'). Do not calculate new figures such as percentages; quote mine."), p.id);
+    }
+  });
+
+  test('4. up to 3 bullets (short) or up to 5 (standard), fewer when thin, one line for no input', () => {
+    const input = clone(persona('2').input);
+    input.preferences.length = 'short';
+    const short = build(input).prompt;
+    input.preferences.length = 'standard';
+    const standard = build(input).prompt;
+    assert.ok(short.includes('Up to 3 bullets per section; use fewer when inputs are thin.'));
+    assert.ok(short.includes('up to 3 bullets each (fewer when inputs are thin)'));
+    assert.ok(standard.includes('Up to 5 bullets per section; use fewer when inputs are thin.'));
+    assert.ok(standard.includes('up to 5 bullets each (fewer when inputs are thin)'));
+    for (const prompt of [short, standard]) {
+      assert.ok(!/3–5 bullets|Use 3 bullets/.test(prompt), 'no fixed bullet count');
+      assert.ok(prompt.includes('If a section has no input, write one line: "No input given".'));
+    }
+  });
+
+  test('5. a "next year" or "goals" section in the form replaces the separate goals part', () => {
+    const cases = [
+      { sections: null, goalsSection: 'Next year goals' }, // standard sections
+      { sections: 'Delivery 60%, Goals for 2027 40%', goalsSection: 'Goals for 2027' },
+      { sections: 'Delivery 60%, Next-year plan 40%', goalsSection: 'Next-year plan' },
+      { sections: 'Delivery 40%, Quality 20%, People 20%, Learning 20%', goalsSection: null },
+    ];
+    for (const { sections, goalsSection } of cases) {
+      const input = sections ? withForm(sections) : { ...clone(persona('2').input), form: { useStandardSections: true } };
+      const { prompt } = build(input);
+      if (goalsSection) {
+        assert.deepEqual(partTitles(prompt), ['1. 30-second manager view', '2. Section by section', '3. Top 5 achievements of the year', '4. Before you submit'], goalsSection);
+        assert.ok(outputFormat(prompt).includes(`Put my next-year goals in "${goalsSection}": specific and measurable;`), goalsSection);
+      } else {
+        assert.deepEqual(partTitles(prompt), ['1. 30-second manager view', '2. Section by section', '3. Top 5 achievements of the year', '4. Next year goals', '5. Before you submit']);
+        assert.ok(!prompt.includes('Put my next-year goals in'));
+      }
+    }
+  });
+
+  test('6. each input ID is used in one section only; the Top 5 may repeat', () => {
+    for (const p of personas) {
+      assert.ok(build(p.input).prompt.includes('Use each input ID in one section only. The Top 5 list may repeat.'), p.id);
+    }
+  });
+
+  test('7. only the output parts, with no extras, and the count matches the parts', () => {
+    for (const p of personas) {
+      const { prompt } = build(p.input);
+      const count = partTitles(prompt).length;
+      assert.ok(prompt.includes(`Output only the ${count} parts above. No introduction, closing advice or offers to help.`), `${p.id}: ${count} parts`);
+    }
+  });
+
+  test('8. certifications have an optional Evidence field that counts in the meter and the checklist', () => {
+    // Form and page wiring.
+    assert.equal(FIELDS.certEvidence.label, 'Evidence');
+    assert.equal(FIELDS.certEvidence.required, false);
+    assert.match(FIELDS.certEvidence.hint, /credential ID/i);
+    const app = readFileSync(path.join(ROOT, 'docs', 'app.js'), 'utf8');
+    assert.match(app, /\{ field: 'certEvidence', key: 'evidence' \}/, 'certification rows have the Evidence field');
+
+    const input = clone(persona('2').input);
+    const before = evidenceGaps(input);
+    input.learning.certifications = [
+      { name: 'Cloud developer associate', date: 'Apr 2026', evidence: 'Credential ID 9QX2-77LM' },
+      { name: 'Secure coding fundamentals', date: '' },
+    ];
+    const gaps = evidenceGaps(input);
+    assert.equal(gaps.total, before.total + 2, 'both certifications count in the meter');
+    assert.equal(gaps.withEvidence, before.withEvidence + 1, 'the one with evidence counts as having evidence');
+    assert.equal(evidenceMeterText(gaps), `${before.withEvidence + 1} of ${before.total + 2} items have evidence`);
+    assert.deepEqual(gaps.missing.at(-1), { id: 'Y-CERT2', quarter: null, kind: 'certification', label: 'Certification: Secure coding fundamentals' });
+
+    const { prompt } = build(input);
+    assert.ok(prompt.includes('- [Y-CERT1] Certification: Cloud developer associate (Apr 2026) | Evidence: Credential ID 9QX2-77LM'));
+    assert.ok(prompt.includes('- [Y-CERT2] Certification: Secure coding fundamentals | Evidence: none given'));
+    const checklist = between(prompt, '**Before you submit:**', '## My inputs');
+    assert.ok(checklist.includes('[Y-CERT2] Certification: Secure coding fundamentals'), 'missing certificate evidence is in the checklist');
+    assert.ok(!checklist.includes('Y-CERT1'), 'a certificate with evidence is not in the checklist');
+  });
+
+  test('9. "Before you submit" shows each item in full, never cut with "…"', () => {
+    const input = clone(persona('2').input);
+    const long = 'Rewrote the nightly reconciliation job so that it streams records instead of loading the whole ledger into memory, which stopped the out-of-memory failures on month-end runs';
+    input.contributions.find((item) => item.quarter === 'Q2' && !item.evidence).what = long;
+    input.appreciation.push({ quarter: 'Q3', from: 'Head of finance operations at the regional shared-services centre', forWhat: 'staying late through three month-end closes to keep the reconciliation running', evidence: '' });
+    const gaps = evidenceGaps(input);
+    assert.ok(gaps.missing.some((item) => item.label === long), 'the label is the full text');
+    const { prompt } = build(input);
+    const checklist = between(prompt, '**Before you submit:**', '## My inputs');
+    assert.ok(checklist.includes(long), 'the long contribution is shown in full');
+    assert.ok(checklist.includes('Appreciation from Head of finance operations at the regional shared-services centre for staying late through three month-end closes to keep the reconciliation running'));
+    const itemLines = checklist.split('\n').filter((l) => /^\s+- \[/.test(l));
+    assert.ok(itemLines.length > 0);
+    for (const l of itemLines) assert.ok(!l.includes('…'), `cut item: ${l}`);
+    assert.ok(checklist.includes('Show each item\'s full text; never shorten it with "…".'), 'the AI is told not to cut items');
+  });
+});

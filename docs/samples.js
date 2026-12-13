@@ -32,7 +32,7 @@ const SAMPLES = {
     ],
     appreciation: [{ quarter: 'Q2', from: 'Engineering lead', forWhat: 'The caching standard', evidence: 'Email, 2 Sep' }],
     people: [{ when: 'Whole year', who: '4 developers', how: 'Monthly design clinic', result: 'Fewer design rework requests' }],
-    learning: { certifications: [{ name: 'TOGAF Enterprise Architecture Foundation', date: 'Jun 2026' }], skills: [] },
+    learning: { certifications: [{ name: 'TOGAF Enterprise Architecture Foundation', date: 'Jun 2026', evidence: 'Credential ID 4KQ7-TR20' }], skills: [] },
     miss: { what: '', changed: '' },
     nextYear: { goals: ['Publish 2 more reusable reference designs by Q3'], certifications: [], aspiration: 'Lead architect' },
   },

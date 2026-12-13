@@ -367,7 +367,7 @@ const ROW_TYPES = {
     title: 'Certification',
     container: '#cert-rows',
     addButton: '#add-cert',
-    fields: [{ field: 'certName', key: 'name' }, { field: 'certDate', key: 'date' }],
+    fields: [{ field: 'certName', key: 'name' }, { field: 'certDate', key: 'date' }, { field: 'certEvidence', key: 'evidence' }],
   },
   skill: {
     title: 'Skill',

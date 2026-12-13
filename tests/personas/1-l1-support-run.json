@@ -95,9 +95,9 @@
     "levelEmphasis": "learning speed",
     "trackMetric": "MTTR",
     "quarterMonths": { "Q1": "Apr–Jun", "Q4": "Jan–Mar" },
-    "missingEvidence": ["Q1-C2", "Q3-C2", "Q3-A1"],
+    "missingEvidence": ["Q1-C2", "Q3-C2", "Q3-A1", "Y-CERT1"],
     "emptyQuarters": ["Q4"],
-    "evidenceCount": { "withEvidence": 5, "total": 8 },
+    "evidenceCount": { "withEvidence": 5, "total": 9 },
     "masking": true,
     "clientNames": ["Larkspur Retail"],
     "budgets": [

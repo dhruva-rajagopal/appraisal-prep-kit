@@ -128,20 +128,34 @@ you paste into AI tools.
 - All inputs grouped by quarter, in order Q1 → Q4.
 - Rules for the AI:
   - Use only the facts provided. Never invent numbers, names, dates or achievements.
+  - Never add dates, years, deadlines or targets the user didn't give. If a next-year goal
+    has no date or target, write `[add date]` or `[add target]`.
   - Tag any claim without evidence `[add evidence]`.
+  - Use evidence only exactly as the user wrote it for that item. Never reuse one item's
+    evidence for another, and never invent a generic label such as 'Certification'.
+  - Keep each result exactly as strong as the user stated it (e.g. 'fell' must not become
+    'eliminated'). Do not calculate new figures such as percentages; quote the user's.
   - Mask client names when the user chose No.
   - Impact first, active voice, no buzzwords (for example "synergy", "passionate", "rockstar").
-  - Do not repeat the same achievement across sections.
-  - If a section has no input, write "No input given". Never pad it.
+  - Do not repeat the same achievement across sections. Use each input ID in one section
+    only. The Top 5 list may repeat.
+  - Bullets: up to 3 per section (short) or up to 5 (standard); use fewer when inputs are thin.
+  - If a section has no input, write one line: "No input given". Never pad it.
 - Output format:
   1. **30-second manager view:** exactly 3 lines: who I am and my biggest result; a second
      key result with proof; what I will do next year.
-  2. **Section by section** in the user's form order, 3–5 bullets each. Each bullet ends
-     with `(Evidence: …)`. Word budget per section is proportional to its weightage:
+  2. **Section by section** in the user's form order, with the bullet limit above. Each bullet
+     ends with `(Evidence: …)`. Word budget per section is proportional to its weightage:
      base = 300 words × weight; minimum 40 words, maximum 150 words.
   3. **Top 5 achievements of the year**, ranked.
-  4. **Next year goals:** specific and measurable.
-  5. **Before you submit:** every `[add evidence]` item, plus any quarter with no input.
+  4. **Next year goals:** specific and measurable, using only the dates and targets given.
+     If the user's form has a section whose name contains "next year" or "goals", drop this
+     part and put the measurable goals in that section instead.
+  5. **Before you submit:** every `[add evidence]`, `[add date]` and `[add target]` item
+     (certifications without evidence included), plus any quarter with no input. Show each
+     item's full text; never cut it with "…".
+- After the parts: "Output only the 5 parts above. No introduction, closing advice or offers
+  to help." (the count matches the parts actually asked for).
 
 ## Page features
 - "Build my prompt" → shows the prompt with **Copy** and **Download .txt** buttons.

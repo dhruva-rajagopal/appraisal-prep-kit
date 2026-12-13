@@ -221,6 +221,7 @@ export const FIELDS = {
   // 8. Learning
   certName: { label: 'Certification', required: false, hint: 'Full certification name.', example: 'ITIL 4 Foundation' },
   certDate: { label: 'Date', required: false, hint: 'Month and year earned.', example: 'Aug 2026' },
+  certEvidence: { label: 'Evidence', required: false, hint: 'Credential ID or a link to the certificate.', example: 'Credential ID 7F3K-29QX' },
   skill: { label: 'Skill learned', required: false, hint: 'One skill per line.', example: 'Python scripting' },
   skillApplied: { label: 'Where you applied it', required: false, hint: 'The work where you used it.', example: 'Automated the weekly capacity report' },
 
