@@ -27,7 +27,7 @@ assistants and each answer was scored Pass or Fail on 6 checks.
   the 5-part format.
 - All three repeated the next-year goals in two places.
 
-The manual check in CLAUDE.md (sections match form, word budgets, masking) will be scored from round 2 onward.
+Checks 7–11 were added after round 1 and will be scored from round 2 onward.
 
 ### The 9 prompt fixes made in response
 

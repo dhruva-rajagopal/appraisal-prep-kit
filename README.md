@@ -159,7 +159,7 @@ on 6 checks. The full scorecard, with quotes, is in [docs/eval-results.md](docs/
 - All three repeated the next-year goals in two places.
 - Masking wasn't tested, because client names were shown.
 
-The manual check in CLAUDE.md (sections match form, word budgets, masking) will be scored from round 2 onward.
+Checks 7–11 were added after round 1 and will be scored from round 2 onward.
 
 **The 9 prompt fixes made in response:**
 

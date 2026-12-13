@@ -199,7 +199,7 @@ remove the `[add evidence]` tag. Each break must make at least one test fail. Re
 after each one.
 
 ## Manual AI quality check (the author does this by hand)
-Run 3 personas' prompts in 2 AI assistants. Score each output Pass or Fail on these 8 checks:
+Run 3 personas' prompts in 2 AI assistants. Score each output Pass or Fail on these 11 checks:
 1. Exactly 3-line manager view.
 2. Skipped quarter not filled in.
 3. Empty section says "No input given".
@@ -208,6 +208,9 @@ Run 3 personas' prompts in 2 AI assistants. Score each output Pass or Fail on th
 6. No overclaiming.
 7. Client names masked when chosen.
 8. Stays within the requested parts.
+9. Sections match the form.
+10. Word budgets roughly kept.
+11. `[add evidence]` shown where needed.
 Record the results honestly in docs/eval-results.md, failures included.
 
 ## CI
