@@ -10,7 +10,7 @@
       "track": "internal",
       "subFunction": "talent-acquisition",
       "level": "L2",
-      "periodStartMonth": 1
+      "reviewPeriod": "jan-dec"
     },
     "form": { "useStandardSections": true },
     "preferences": { "mentionClientNames": "no", "tone": "plain", "length": "short" },

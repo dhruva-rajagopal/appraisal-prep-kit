@@ -8,6 +8,8 @@ import {
   STANDARD_SECTIONS,
   MONTHS,
   QUARTERS,
+  REVIEW_PERIODS,
+  OTHER_REVIEW_PERIOD_ID,
   INTERNAL_TRACK_ID,
   OTHER_SUB_FUNCTION_ID,
   MAX_CONTRIBUTIONS_PER_QUARTER,
@@ -58,12 +60,31 @@ const PEOPLE_KEYS = ['who', 'how', 'result'];
 
 // ---------- quarters ----------
 
+function isMonth(value) {
+  return Number.isInteger(value) && value >= 1 && value <= 12;
+}
+
+// Start month (1–12) for a profile's review period choice, or null if there is no valid choice.
+// There is no default: the user must choose.
+export function reviewPeriodStartMonth(profile) {
+  const id = text(profile?.reviewPeriod).toLowerCase();
+  const period = REVIEW_PERIODS.find((p) => p.id === id);
+  if (!period) return null;
+  if (period.id === OTHER_REVIEW_PERIOD_ID) {
+    const raw = profile?.periodStartMonth;
+    const month = raw === undefined || raw === null || raw === '' ? NaN : Number(raw);
+    return isMonth(month) ? month : null;
+  }
+  return period.startMonth;
+}
+
 // Month ranges for Q1–Q4 when the review period starts in `startMonth` (1–12).
-export function quarterMonths(startMonth = 1) {
-  const start = Number.isInteger(startMonth) && startMonth >= 1 && startMonth <= 12 ? startMonth : 1;
+// Returns null for anything that is not a month, rather than guessing one.
+export function quarterMonths(startMonth) {
+  if (!isMonth(startMonth)) return null;
   const ranges = {};
   QUARTERS.forEach((quarter, index) => {
-    const first = (start - 1 + index * 3) % 12;
+    const first = (startMonth - 1 + index * 3) % 12;
     const last = (first + 2) % 12;
     ranges[quarter] = `${MONTHS[first]}–${MONTHS[last]}`;
   });
@@ -157,10 +178,6 @@ function normalise(input) {
   const miss = source.miss ?? {};
   const nextYear = source.nextYear ?? {};
 
-  const startRaw = profile.periodStartMonth;
-  const periodStartMonth =
-    startRaw === undefined || startRaw === null || startRaw === '' ? 1 : Number(startRaw);
-
   return {
     profile: {
       name: text(profile.name),
@@ -169,7 +186,8 @@ function normalise(input) {
       subFunction: text(profile.subFunction),
       subFunctionOther: text(profile.subFunctionOther),
       level: text(profile.level),
-      periodStartMonth,
+      reviewPeriod: text(profile.reviewPeriod).toLowerCase(),
+      startMonth: reviewPeriodStartMonth(profile), // null when not chosen or invalid
     },
     form: {
       useStandardSections: Boolean(form.useStandardSections),
@@ -282,9 +300,13 @@ export function validateInput(input) {
     }
   }
 
-  const month = data.profile.periodStartMonth;
-  if (!Number.isInteger(month) || month < 1 || month > 12) {
-    add('periodStartMonth', 'Review period start month must be a month from January (1) to December (12).');
+  const periodNames = REVIEW_PERIODS.map((p) => `"${p.label}"`).join(', ');
+  if (!data.profile.reviewPeriod) {
+    add('reviewPeriod', `Review period is required. Choose one of: ${periodNames}.`);
+  } else if (!REVIEW_PERIODS.some((p) => p.id === data.profile.reviewPeriod)) {
+    add('reviewPeriod', `Review period "${data.profile.reviewPeriod}" is not recognised. Choose one of: ${periodNames}.`);
+  } else if (data.profile.startMonth === null) {
+    add('periodStartMonth', 'You chose "Other start month". Choose the month your review period starts in (January to December).');
   }
 
   if (!data.form.useStandardSections && data.form.sectionsText && parseSections(data.form.sectionsText).length === 0) {
@@ -395,7 +417,12 @@ export function buildPrompt(input) {
   const track = TRACKS.find((t) => t.id === data.profile.track);
   const subFunction =
     track.id === INTERNAL_TRACK_ID ? SUB_FUNCTIONS.find((s) => s.id === data.profile.subFunction) : null;
-  const months = quarterMonths(data.profile.periodStartMonth);
+  const months = quarterMonths(data.profile.startMonth);
+  const period = REVIEW_PERIODS.find((p) => p.id === data.profile.reviewPeriod);
+  const periodName =
+    period.id === OTHER_REVIEW_PERIOD_ID
+      ? `${MONTHS[data.profile.startMonth - 1]} – ${MONTHS[(data.profile.startMonth + 10) % 12]}`
+      : period.label.replace(/\s*\(.*\)$/, '');
   const { budgets, warnings } = formSections(data);
   const gaps = evidenceGaps(input);
   const { byQuarter, appreciationNoQuarter, peopleWholeYear } = withIds(data);
@@ -421,7 +448,7 @@ export function buildPrompt(input) {
     line(`- Sub-function: ${subName}`);
   }
   line(`- Level: ${level.id} ${level.name} (${level.years} years)`);
-  line(`- Review period: ${QUARTERS.map((q) => `${q} = ${months[q]}`).join(', ')}`);
+  line(`- Review period: ${periodName}. ${QUARTERS.map((q) => `${q} = ${months[q]}`).join(', ')}`);
   line(`- What a manager wants to see at my level: ${level.emphasis}.`);
   line(`- Typical metrics and proof for my track: ${track.metrics}.`);
   if (subFunction && subFunction.focus) line(`- Focus for my function: ${subFunction.focus}.`);

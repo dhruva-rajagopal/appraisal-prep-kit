@@ -2,7 +2,7 @@
   "id": "6-l3-internal-global-mobility",
   "persona": "L3 Internal: Global Mobility & Immigration",
   "fictional": true,
-  "notes": "Internal Functions track, Global Mobility sub-function. Fiscal year starts in October. Form sections pasted one per line. One appreciation has no quarter and no evidence. Client names masked. Formal tone.",
+  "notes": "Internal Functions track, Global Mobility sub-function. Review period January – December. Form sections pasted one per line. One appreciation has no quarter and no evidence. Client names masked. Formal tone.",
   "input": {
     "profile": {
       "name": "Sana Whitlock",
@@ -10,7 +10,7 @@
       "track": "internal",
       "subFunction": "global-mobility",
       "level": "L3",
-      "periodStartMonth": 10
+      "reviewPeriod": "jan-dec"
     },
     "form": {
       "useStandardSections": false,
@@ -29,19 +29,19 @@
         "quarter": "Q1",
         "what": "Moved visa case tracking from email to a shared case tool.",
         "result": "Average visa turnaround fell from 34 to 21 days.",
-        "evidence": "Case tool report, December"
+        "evidence": "Case tool report, March"
       },
       {
         "quarter": "Q1",
         "what": "Handled the urgent move of 14 engineers to support the Copperleaf Health programme abroad.",
         "result": "All 14 arrived before the programme start date.",
-        "evidence": "Mobility dashboard, November; programme manager email, 2 Dec"
+        "evidence": "Mobility dashboard, February; programme manager email, 2 Mar"
       },
       {
         "quarter": "Q2",
         "what": "Closed all open findings from the internal immigration compliance audit.",
         "result": "7 of 7 findings closed, 3 weeks before the deadline.",
-        "evidence": "Audit closure report, 28 Feb"
+        "evidence": "Audit closure report, 28 May"
       },
       {
         "quarter": "Q2",
@@ -53,19 +53,19 @@
         "quarter": "Q3",
         "what": "Negotiated a new service agreement with the external immigration law firm.",
         "result": "Cost per case fell 16%; turnaround commitment cut from 10 to 7 working days.",
-        "evidence": "Signed service agreement, 15 May; procurement savings log"
+        "evidence": "Signed service agreement, 15 Aug; procurement savings log"
       },
       {
         "quarter": "Q3",
         "what": "Ran monthly mobility forecasting with delivery heads for the next 2 quarters of demand.",
         "result": "Approval rate for visas filed on time rose from 82% to 94%.",
-        "evidence": "Forecast workbook; visa approval report, June"
+        "evidence": "Forecast workbook; visa approval report, September"
       },
       {
         "quarter": "Q4",
         "what": "Led the response to a sudden policy change on work permits in one destination country.",
         "result": "No assignment was interrupted; 23 employees moved to the new permit type.",
-        "evidence": "Policy change briefing, 8 Jul; case tracker"
+        "evidence": "Policy change briefing, 8 Oct; case tracker"
       },
       {
         "quarter": "Q4",
@@ -76,10 +76,10 @@
     ],
     "appreciation": [
       {
-        "quarter": "Q3",
+        "quarter": "Q1",
         "from": "Programme manager, healthcare programme",
         "forWhat": "Getting 14 engineers on site on time",
-        "evidence": "Email, 2 Dec"
+        "evidence": "Email, 2 Mar"
       },
       {
         "quarter": "",
@@ -124,7 +124,7 @@
     "trackMetric": "visa turnaround and approval rate",
     "subFunctionName": "Global Mobility & Immigration (Visa)",
     "subFunctionFocus": "Visa turnaround time",
-    "quarterMonths": { "Q1": "Oct–Dec", "Q4": "Jul–Sep" },
+    "quarterMonths": { "Q1": "Jan–Mar", "Q4": "Oct–Dec" },
     "missingEvidence": ["Q2-C2", "Q4-C2", "Y-A1"],
     "emptyQuarters": [],
     "evidenceCount": { "withEvidence": 8, "total": 11 },

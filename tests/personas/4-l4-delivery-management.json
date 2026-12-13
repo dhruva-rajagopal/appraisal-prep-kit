@@ -9,7 +9,7 @@
       "roleTitle": "Delivery Director",
       "track": "delivery-management",
       "level": "L4",
-      "periodStartMonth": 4
+      "reviewPeriod": "apr-mar"
     },
     "form": {
       "useStandardSections": false,

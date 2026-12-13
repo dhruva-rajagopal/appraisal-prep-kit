@@ -9,7 +9,7 @@
       "roleTitle": "Support Engineer",
       "track": "support-run",
       "level": "L1",
-      "periodStartMonth": 4
+      "reviewPeriod": "apr-mar"
     },
     "form": { "useStandardSections": true },
     "preferences": { "mentionClientNames": "no", "tone": "plain", "length": "short" },

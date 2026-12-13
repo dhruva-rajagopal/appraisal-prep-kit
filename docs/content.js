@@ -104,6 +104,15 @@ export const MONTHS = [
 
 export const QUARTERS = ['Q1', 'Q2', 'Q3', 'Q4'];
 
+// Review period: a required choice with no preselected value.
+// Companies run different appraisal years, so Q1–Q4 follow the chosen start month.
+export const OTHER_REVIEW_PERIOD_ID = 'other';
+export const REVIEW_PERIODS = [
+  { id: 'apr-mar', label: 'April – March (common in India, UK, Japan)', startMonth: 4 },
+  { id: 'jan-dec', label: 'January – December (calendar year)', startMonth: 1 },
+  { id: OTHER_REVIEW_PERIOD_ID, label: 'Other start month', startMonth: null }, // shows a month dropdown
+];
+
 export const MAX_CONTRIBUTIONS_PER_QUARTER = 3;
 export const MIN_CONTRIBUTIONS_TOTAL = 3;
 
@@ -117,7 +126,8 @@ export const FIELDS = {
   subFunction: { label: 'Sub-function', required: false, hint: 'Only for Internal Functions. Pick the team you work in.', example: 'Talent Acquisition / Recruitment' },
   subFunctionOther: { label: 'Your function', required: false, hint: 'Name your function if it is not in the list.', example: 'Employee Wellbeing' },
   level: { label: 'Level', required: true, hint: 'Pick by responsibility, not only by years.', example: 'L2 Senior / Owner' },
-  periodStartMonth: { label: 'Review period starts in', required: false, hint: 'Your fiscal year start. Q1 to Q4 follow this month.', example: 'April' },
+  reviewPeriod: { label: 'Review period', required: true, hint: 'Companies run different appraisal years. Pick yours; Q1 to Q4 follow it.', example: 'April – March (common in India, UK, Japan)' },
+  periodStartMonth: { label: 'Start month', required: false, hint: 'Only for "Other start month": the month your review period starts.', example: 'July' },
 
   // 2. Your company's form
   formSections: {

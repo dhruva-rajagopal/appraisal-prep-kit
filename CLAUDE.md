@@ -73,7 +73,10 @@ Mark required fields with `*`. Every field has a short hint (ⓘ) and one exampl
 The example changes with the selected track.
 
 1. **Profile:** name (optional), role title*, track*, sub-function (Internal track only),
-   level*, review period start month (fiscal years differ, so Q1–Q4 labels follow it).
+   level*, review period* (fiscal years differ, so Q1–Q4 labels follow it): a required choice
+   with no preselected value: "April – March (common in India, UK, Japan)" (start month April),
+   "January – December (calendar year)" (start month January) or "Other start month" (shows a
+   month dropdown).
 2. **Your company's form:** paste the section names and weightage (for example
    "Delivery 40%, Quality 20%, People 20%, Learning 20%"), or tick "Use standard sections".
    Standard sections: Key results; Client / stakeholder impact; Innovation & improvement;
@@ -162,7 +165,7 @@ Checks:
   up to 100% gives a clear warning.
 - Quarters appear in order Q1 → Q4. An empty section produces "No input given".
 - Missing required fields give a clear error, not a broken prompt.
-- No real employer names (for example, the author's real employers and clients; list kept privately) appear in any file under docs/ or tests/.
+- No real employer names (for example, the author's real employers and clients; list kept privately) appear in any committed file.
 - docs/ contains no external script or font URLs.
 - The prompt for a full persona stays under 12,000 characters.
 

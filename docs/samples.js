@@ -4,7 +4,7 @@
 
 const SAMPLES = {
   development: {
-    profile: { name: 'Jonah Pereira', roleTitle: 'Software Engineer', track: 'development', level: 'L1', periodStartMonth: 1 },
+    profile: { name: 'Jonah Pereira', roleTitle: 'Software Engineer', track: 'development', level: 'L1', reviewPeriod: 'jan-dec' },
     form: { useStandardSections: true, sectionsText: '' },
     preferences: { mentionClientNames: 'no', tone: 'plain', length: 'standard' },
     contributions: [
@@ -21,7 +21,7 @@ const SAMPLES = {
   },
 
   architecture: {
-    profile: { name: 'Ines Valcourt', roleTitle: 'Solution Architect', track: 'architecture', level: 'L2', periodStartMonth: 4 },
+    profile: { name: 'Ines Valcourt', roleTitle: 'Solution Architect', track: 'architecture', level: 'L2', reviewPeriod: 'apr-mar' },
     form: { useStandardSections: false, sectionsText: 'Design quality 40%, Delivery support 30%, Innovation 20%, Learning 10%' },
     preferences: { mentionClientNames: 'no', tone: 'formal', length: 'standard' },
     contributions: [
@@ -38,7 +38,7 @@ const SAMPLES = {
   },
 
   'support-run': {
-    profile: { name: 'Dev Hollis', roleTitle: 'Senior Operations Engineer', track: 'support-run', level: 'L2', periodStartMonth: 4 },
+    profile: { name: 'Dev Hollis', roleTitle: 'Senior Operations Engineer', track: 'support-run', level: 'L2', reviewPeriod: 'apr-mar' },
     form: { useStandardSections: true, sectionsText: '' },
     preferences: { mentionClientNames: 'no', tone: 'plain', length: 'short' },
     contributions: [
@@ -55,7 +55,7 @@ const SAMPLES = {
   },
 
   'delivery-management': {
-    profile: { name: 'Priya Lindqvist', roleTitle: 'Delivery Manager', track: 'delivery-management', level: 'L3', periodStartMonth: 4 },
+    profile: { name: 'Priya Lindqvist', roleTitle: 'Delivery Manager', track: 'delivery-management', level: 'L3', reviewPeriod: 'apr-mar' },
     form: { useStandardSections: false, sectionsText: 'Delivery 40%, Client 25%, People 25%, Learning 10%' },
     preferences: { mentionClientNames: 'no', tone: 'formal', length: 'standard' },
     contributions: [
@@ -72,7 +72,7 @@ const SAMPLES = {
   },
 
   internal: {
-    profile: { name: 'Hana Brightwell', roleTitle: 'Payroll Specialist', track: 'internal', subFunction: 'payroll', level: 'L1', periodStartMonth: 1 },
+    profile: { name: 'Hana Brightwell', roleTitle: 'Payroll Specialist', track: 'internal', subFunction: 'payroll', level: 'L1', reviewPeriod: 'jan-dec' },
     form: { useStandardSections: true, sectionsText: '' },
     preferences: { mentionClientNames: 'no', tone: 'plain', length: 'short' },
     contributions: [

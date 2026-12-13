@@ -2,14 +2,14 @@
   "id": "3-l3-architecture",
   "persona": "L3 Architecture",
   "fictional": true,
-  "notes": "Fiscal year starts in July. Contributions are entered out of order (Q4 first). Weightage adds up to 90%. Learning is empty. Client names masked.",
+  "notes": "Review period April – March. Contributions are entered out of order (Q4 first). Weightage adds up to 90%. Learning is empty. Client names masked.",
   "input": {
     "profile": {
       "name": "",
       "roleTitle": "Lead Solution Architect",
       "track": "architecture",
       "level": "L3",
-      "periodStartMonth": 7
+      "reviewPeriod": "apr-mar"
     },
     "form": { "useStandardSections": false, "sectionsText": "Architecture outcomes 50%, Stakeholder impact 25%, People 15%" },
     "preferences": { "mentionClientNames": "no", "tone": "plain", "length": "standard" },
@@ -25,19 +25,19 @@
         "what": "Designed the shared event platform that three product teams now use.",
         "situation": "Every team was building its own messaging, with no shared standard.",
         "result": "New services launch in 2 days instead of 3 weeks.",
-        "evidence": "Design record ADR-014; platform adoption report, September"
+        "evidence": "Design record ADR-014; platform adoption report, June"
       },
       {
         "quarter": "Q1",
         "what": "Ran the architecture review board for Tidewell Logistics' tracking programme.",
         "result": "14 designs reviewed; 3 high risks caught before build.",
-        "evidence": "Review board minutes, July to September"
+        "evidence": "Review board minutes, April to June"
       },
       {
         "quarter": "Q2",
         "what": "Moved reporting workloads from fixed servers to scheduled cloud jobs.",
         "result": "Hosting cost for reporting fell 37% (about 9,000 a month).",
-        "evidence": "Cost report, December"
+        "evidence": "Cost report, September"
       },
       {
         "quarter": "Q2",
@@ -49,13 +49,13 @@
         "quarter": "Q3",
         "what": "Led the disaster recovery design and the first full failover test.",
         "result": "Recovery time proven at 45 minutes against a 4-hour target.",
-        "evidence": "DR test report, 18 Feb"
+        "evidence": "DR test report, 18 Nov"
       },
       {
         "quarter": "Q3",
         "what": "Replaced a custom identity component with the company standard.",
         "result": "Closed 2 audit findings and removed a single point of failure.",
-        "evidence": "Audit closure note, March"
+        "evidence": "Audit closure note, December"
       }
     ],
     "appreciation": [
@@ -63,7 +63,7 @@
         "quarter": "Q2",
         "from": "Client CTO",
         "forWhat": "Clear options paper on the reporting move",
-        "evidence": "Email, 3 Nov"
+        "evidence": "Email, 3 Aug"
       }
     ],
     "people": [
@@ -88,7 +88,7 @@
   "expect": {
     "levelEmphasis": "improvements that stuck",
     "trackMetric": "risks avoided",
-    "quarterMonths": { "Q1": "Jul–Sep", "Q4": "Apr–Jun" },
+    "quarterMonths": { "Q1": "Apr–Jun", "Q4": "Jan–Mar" },
     "missingEvidence": ["Q2-C2", "Q4-C1"],
     "emptyQuarters": [],
     "evidenceCount": { "withEvidence": 6, "total": 8 },

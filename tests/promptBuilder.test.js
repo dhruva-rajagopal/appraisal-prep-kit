@@ -17,6 +17,7 @@ import {
   evidenceMeterText,
   parseSections,
   quarterMonths,
+  reviewPeriodStartMonth,
   validateInput,
 } from '../docs/promptBuilder.js';
 import { LEVELS, TRACKS, SUB_FUNCTIONS, STANDARD_SECTIONS, RECALL_GUIDE, exampleFor } from '../docs/content.js';
@@ -67,6 +68,14 @@ describe('Golden personas', () => {
 
   test('every persona builds a prompt without errors', () => {
     for (const p of personas) build(p.input);
+  });
+
+  test('every persona sets a review period, with a mix of April and January', () => {
+    const periods = personas.map((p) => p.input.profile.reviewPeriod);
+    for (const [i, period] of periods.entries()) {
+      assert.ok(['apr-mar', 'jan-dec'].includes(period), `${personas[i].id} has review period "${period}"`);
+    }
+    assert.ok(periods.includes('apr-mar') && periods.includes('jan-dec'), 'need both April and January personas');
   });
 });
 
@@ -313,10 +322,84 @@ describe('Check 6: quarters appear in order Q1 → Q4, and an empty section prod
     }
   });
 
-  test('quarter labels follow the review period start month', () => {
-    assert.deepEqual(quarterMonths(1), { Q1: 'Jan–Mar', Q2: 'Apr–Jun', Q3: 'Jul–Sep', Q4: 'Oct–Dec' });
-    assert.deepEqual(quarterMonths(4), { Q1: 'Apr–Jun', Q2: 'Jul–Sep', Q3: 'Oct–Dec', Q4: 'Jan–Mar' });
+});
+
+describe('Review period: a required choice, and Q1–Q4 labels follow it', () => {
+  // Builds persona 2 with a given review period and returns the "About me" line and quarter headings.
+  function labelsFor(profileChanges) {
+    const input = clone(persona('2').input);
+    delete input.profile.periodStartMonth;
+    Object.assign(input.profile, profileChanges);
+    const { prompt } = build(input);
+    const periodLine = prompt.split('\n').find((l) => l.startsWith('- Review period:'));
+    const headings = prompt.split('\n').filter((l) => /^### Q[1-4] \(/.test(l));
+    return { periodLine, headings };
+  }
+
+  test('"April – March" gives Q1 = Apr–Jun … Q4 = Jan–Mar', () => {
+    assert.equal(reviewPeriodStartMonth({ reviewPeriod: 'apr-mar' }), 4);
+    const { periodLine, headings } = labelsFor({ reviewPeriod: 'apr-mar' });
+    assert.equal(periodLine, '- Review period: April – March. Q1 = Apr–Jun, Q2 = Jul–Sep, Q3 = Oct–Dec, Q4 = Jan–Mar');
+    assert.deepEqual(headings, ['### Q1 (Apr–Jun)', '### Q2 (Jul–Sep)', '### Q3 (Oct–Dec)', '### Q4 (Jan–Mar)']);
+  });
+
+  test('"January – December" gives Q1 = Jan–Mar … Q4 = Oct–Dec', () => {
+    assert.equal(reviewPeriodStartMonth({ reviewPeriod: 'jan-dec' }), 1);
+    const { periodLine, headings } = labelsFor({ reviewPeriod: 'jan-dec' });
+    assert.equal(periodLine, '- Review period: January – December. Q1 = Jan–Mar, Q2 = Apr–Jun, Q3 = Jul–Sep, Q4 = Oct–Dec');
+    assert.deepEqual(headings, ['### Q1 (Jan–Mar)', '### Q2 (Apr–Jun)', '### Q3 (Jul–Sep)', '### Q4 (Oct–Dec)']);
+  });
+
+  test('"Other start month" with July gives Q1 = Jul–Sep … Q4 = Apr–Jun', () => {
+    assert.equal(reviewPeriodStartMonth({ reviewPeriod: 'other', periodStartMonth: 7 }), 7);
+    const { periodLine, headings } = labelsFor({ reviewPeriod: 'other', periodStartMonth: 7 });
+    assert.equal(periodLine, '- Review period: Jul – Jun. Q1 = Jul–Sep, Q2 = Oct–Dec, Q3 = Jan–Mar, Q4 = Apr–Jun');
+    assert.deepEqual(headings, ['### Q1 (Jul–Sep)', '### Q2 (Oct–Dec)', '### Q3 (Jan–Mar)', '### Q4 (Apr–Jun)']);
+    // A month from a dropdown may arrive as a string.
+    assert.equal(reviewPeriodStartMonth({ reviewPeriod: 'other', periodStartMonth: '11' }), 11);
     assert.deepEqual(quarterMonths(11), { Q1: 'Nov–Jan', Q2: 'Feb–Apr', Q3: 'May–Jul', Q4: 'Aug–Oct' });
+  });
+
+  test('a fixed choice ignores any leftover month from the "Other" dropdown', () => {
+    assert.equal(reviewPeriodStartMonth({ reviewPeriod: 'apr-mar', periodStartMonth: 7 }), 4);
+  });
+
+  test('missing choice gives a clear error and no prompt (there is no default)', () => {
+    for (const value of [undefined, '', '   ']) {
+      const input = clone(persona('2').input);
+      input.profile.reviewPeriod = value;
+      const result = buildPrompt(input);
+      assert.equal(result.ok, false);
+      assert.equal(result.prompt, null);
+      const error = result.errors.find((e) => e.field === 'reviewPeriod');
+      assert.ok(error, `no reviewPeriod error for ${JSON.stringify(value)}`);
+      assert.match(error.message, /Review period is required/);
+      assert.ok(error.message.includes('"April – March (common in India, UK, Japan)"'));
+      assert.ok(error.message.includes('"January – December (calendar year)"'));
+      assert.ok(error.message.includes('"Other start month"'));
+    }
+    assert.equal(reviewPeriodStartMonth({}), null);
+    assert.equal(quarterMonths(undefined), null, 'quarterMonths must not fall back to a default month');
+  });
+
+  test('"Other start month" without a valid month gives a clear error', () => {
+    for (const month of [undefined, '', 0, 13, 4.5, 'July']) {
+      const input = clone(persona('2').input);
+      input.profile.reviewPeriod = 'other';
+      input.profile.periodStartMonth = month;
+      const result = buildPrompt(input);
+      assert.equal(result.ok, false, `month ${JSON.stringify(month)} should be rejected`);
+      assert.equal(result.prompt, null);
+      const error = result.errors.find((e) => e.field === 'periodStartMonth');
+      assert.ok(error, `no periodStartMonth error for ${JSON.stringify(month)}`);
+      assert.match(error.message, /You chose "Other start month"\. Choose the month/);
+    }
+  });
+
+  test('an unknown review period is rejected', () => {
+    const input = clone(persona('2').input);
+    input.profile.reviewPeriod = 'jul-jun';
+    assert.match(buildPrompt(input).errors.find((e) => e.field === 'reviewPeriod').message, /not recognised/);
   });
 });
 
@@ -391,10 +474,12 @@ describe('Check 7: missing required fields give a clear error, not a broken prom
     assert.ok(build(input).prompt.includes('Sub-function: Employee wellbeing'));
   });
 
-  test('review period start month must be 1–12', () => {
+  test('review period (missing, or "Other" without a month)', () => {
     const input = base();
-    input.profile.periodStartMonth = 13;
-    expectError(input, 'periodStartMonth', /January \(1\) to December \(12\)/);
+    delete input.profile.reviewPeriod;
+    expectError(input, 'reviewPeriod', /Review period is required/);
+    input.profile.reviewPeriod = 'other';
+    expectError(input, 'periodStartMonth', /Choose the month your review period starts in/);
   });
 
   test('no input at all', () => {
@@ -409,7 +494,7 @@ describe('Check 7: missing required fields give a clear error, not a broken prom
 
   test('several missing fields are all reported at once', () => {
     const fields = new Set(buildPrompt({}).errors.map((e) => e.field));
-    for (const field of ['roleTitle', 'track', 'level', 'contributions']) assert.ok(fields.has(field), field);
+    for (const field of ['roleTitle', 'track', 'level', 'reviewPeriod', 'contributions']) assert.ok(fields.has(field), field);
   });
 });
 
@@ -481,8 +566,10 @@ describe('Check 8: no real employer or client names in any committed file', () =
       return;
     }
 
-    const files = committableFiles().filter((file) => path.resolve(file) !== THIS_FILE);
+    // No file is skipped, this one included: the terms are never written in the repo.
+    const files = committableFiles();
     assert.ok(files.length > 0, 'no files found to check');
+    assert.ok(files.includes(THIS_FILE), 'the name check must also scan this test file');
     const pattern = wholeWordPattern(terms);
     const findings = [];
     for (const file of files) {

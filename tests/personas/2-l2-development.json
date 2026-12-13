@@ -9,7 +9,7 @@
       "roleTitle": "Senior Software Engineer",
       "track": "development",
       "level": "L2",
-      "periodStartMonth": 1
+      "reviewPeriod": "jan-dec"
     },
     "form": { "useStandardSections": false, "sectionsText": "Delivery 40%, Quality 20%, People 20%, Learning 20%" },
     "preferences": { "mentionClientNames": "yes", "tone": "formal", "length": "standard" },
