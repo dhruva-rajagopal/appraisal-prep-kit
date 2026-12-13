@@ -1,5 +1,6 @@
 // Static content for the Appraisal Prep Kit.
-// Levels, tracks, sub-functions, field hints and examples, and the recall guide.
+// Levels, tracks, sub-functions, field hints and examples, the recall guide, the
+// "Where to find this" tips, and two small pure helpers for "Listen".
 // No DOM access here, so both the page and the tests can import it.
 // Every company, person and client named in this file is fictional.
 
@@ -140,10 +141,22 @@ export const FIELDS = {
 
   // 3. Preferences
   mentionClientNames: { label: 'Mention client names?', required: false, hint: 'No means the AI replaces names with descriptions.', example: 'No: "a European retail client"' },
-  tone: { label: 'Tone', required: false, hint: 'Formal for most forms. Plain reads more like you talk.', example: 'Plain' },
-  length: { label: 'Length', required: false, hint: 'Short keeps each section lean.', example: 'Standard' },
+  tone: { label: 'Tone', required: false, hint: 'Formal = polished wording, as most forms expect. Plain = how you would say it to your manager.', example: 'Plain, if your manager prefers short, direct writing.' },
+  length: { label: 'Length', required: false, hint: 'Short = lean bullets. Standard = a little more detail.', example: 'Short, if your form allows only a few lines per section.' },
 
   // 5. Contributions by quarter
+  skipQuarter: {
+    label: 'Skip this quarter',
+    required: false,
+    hint: 'Turn on if you have nothing to report for this quarter. A skipped quarter is not counted as a gap.',
+    example: 'You joined in August, so Q1 is skipped.',
+  },
+  skipReason: {
+    label: 'Reason',
+    required: false,
+    hint: 'Optional, a few words. The AI sees it, so share only what you are happy to.',
+    example: 'Joined mid-year',
+  },
   what: {
     label: 'What I did',
     required: true,
@@ -229,6 +242,29 @@ export function exampleFor(fieldId, trackId) {
   return field.example ?? '';
 }
 
+// "Where to find this" tips, shown in a small popover next to these section titles.
+export const WHERE_TO_FIND = {
+  contributions: {
+    items: ['Sent mail, quarter by quarter', 'Tickets you resolved', 'Releases or go-lives', 'Status reports', 'Dashboards'],
+  },
+  appreciation: {
+    items: ['Search your mail for "thank", "appreciate", "kudos", "great job"', 'Praise in chats', 'Client feedback surveys', 'Awards or the recognition portal'],
+  },
+  people: {
+    items: ['Your calendar: 1:1s', 'Interviews you took', 'Knowledge-sharing sessions', 'People you onboarded or trained'],
+  },
+  learning: {
+    items: ['Your learning-portal history', 'Certificate emails', 'Digital badges', 'Courses completed'],
+  },
+  miss: {
+    items: ['Retrospectives', 'Incident reviews', 'Escalations'],
+    tip: 'Pick one you fixed, and say what changed.',
+  },
+  nextYear: {
+    items: ["Last year's goals", "Your manager's priorities", 'The job description of the role above yours'],
+  },
+};
+
 // Recall guide, shown as written in CLAUDE.md.
 export const RECALL_GUIDE = {
   title: 'Before you type, spend 30–45 minutes collecting. Go quarter by quarter.',
@@ -247,3 +283,26 @@ export const RECALL_GUIDE = {
   storyTip: 'Story tip: situation, then what you did, then the result, then the proof. One line each.',
   privacy: "Privacy: you decide whether client names appear. Follow your company's rules on what you paste into AI tools.",
 };
+
+// The recall guide as lines to read aloud ("Listen"), in the order it is shown.
+export function recallGuideLines(guide = RECALL_GUIDE) {
+  return [
+    guide.title,
+    guide.whereToLookTitle,
+    ...guide.whereToLook.map((item) => `${item.label}: ${item.text}`),
+    guide.forEachItem,
+    guide.collectWidely,
+    guide.storyTip,
+    guide.privacy,
+  ];
+}
+
+// The voice "Listen" uses: an on-device voice (localService) in the page's language,
+// preferring the device default. Online voices are never used, so the text is not sent anywhere.
+// Returns null when there is none; the page then hides "Listen".
+export function onDeviceVoice(voices, lang = 'en') {
+  const want = String(lang || 'en').toLowerCase();
+  const local = (Array.isArray(voices) ? voices : [])
+    .filter((v) => v && v.localService === true && String(v.lang || '').toLowerCase().startsWith(want));
+  return local.find((v) => v.default) ?? local[0] ?? null;
+}

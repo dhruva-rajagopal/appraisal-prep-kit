@@ -19,8 +19,13 @@ import {
   quarterMonths,
   reviewPeriodStartMonth,
   validateInput,
+  profileChoices,
+  skippedQuarters,
 } from '../docs/promptBuilder.js';
-import { LEVELS, TRACKS, SUB_FUNCTIONS, STANDARD_SECTIONS, RECALL_GUIDE, exampleFor } from '../docs/content.js';
+import {
+  LEVELS, TRACKS, SUB_FUNCTIONS, STANDARD_SECTIONS, RECALL_GUIDE, FIELDS, WHERE_TO_FIND,
+  exampleFor, recallGuideLines, onDeviceVoice,
+} from '../docs/content.js';
 import { sampleFor, SAMPLE_TRACK_IDS } from '../docs/samples.js';
 
 const THIS_FILE = fileURLToPath(import.meta.url);
@@ -690,9 +695,11 @@ describe('Rule 2 (privacy) and Page features: static checks on the page files', 
 
   test('index.html has the page features from CLAUDE.md', () => {
     const html = read('index.html');
-    for (const text of ['Build my prompt', '>Copy<', 'Download .txt', 'Load sample (fictional)', 'Save draft on this device', 'Clear all']) {
+    for (const text of ['Build my prompt', '>Copy<', 'Download .txt', 'See an example', 'Save draft on this device', 'Clear all']) {
       assert.ok(html.includes(text), `missing: ${text}`);
     }
+    // Examples must always be marked as made up (rule 3: fictional only).
+    assert.ok(html.includes('* Examples use made-up people and companies.'), 'missing the made-up examples footnote');
     for (const name of ['ChatGPT', 'Claude', 'Gemini', 'Copilot']) {
       assert.match(html, new RegExp(`<a href="https://[^"]+" target="_blank" rel="noopener noreferrer">${name}<`), `${name} link`);
     }
@@ -794,3 +801,242 @@ describe('Content and samples', () => {
     assert.equal(sampleFor('no-such-track'), null);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Phase 2c
+
+describe('"See an example" sets every profile choice from the sample', () => {
+  // The page selects the track and level tiles, review period and sub-function from
+  // profileChoices(sample). These tests check that mapping for every sample; the browser
+  // checks cover the clicks themselves.
+  for (const trackId of SAMPLE_TRACK_IDS) {
+    test(`${trackId} sample: track and level tiles are the sample's values`, () => {
+      const sample = sampleFor(trackId);
+      const choices = profileChoices(sample);
+      assert.equal(choices.track, trackId);
+      assert.equal(choices.track, sample.profile.track);
+      assert.equal(choices.level, sample.profile.level);
+      assert.ok(TRACKS.some((t) => t.id === choices.track), 'a track tile exists for it');
+      assert.ok(LEVELS.some((l) => l.id === choices.level), 'a level tile exists for it');
+      assert.equal(choices.reviewPeriod, sample.profile.reviewPeriod);
+      assert.equal(choices.subFunction, sample.profile.subFunction ?? '');
+      if (trackId === 'internal') assert.ok(choices.subFunction, 'the Internal sample sets a sub-function');
+    });
+  }
+
+  test('an unknown track or level selects no tile, rather than a wrong one', () => {
+    const choices = profileChoices({ profile: { track: 'astronaut', level: 'L9', reviewPeriod: 'someday' } });
+    assert.deepEqual([choices.track, choices.level, choices.reviewPeriod], ['', '', '']);
+  });
+
+  test('the page applies profileChoices to the tiles and refreshes "What managers look for"', () => {
+    const app = readFileSync(path.join(ROOT, 'docs', 'app.js'), 'utf8');
+    const apply = app.slice(app.indexOf('function applyInput('), app.indexOf('\n}\n', app.indexOf('function applyInput(')));
+    for (const call of [
+      'const choices = profileChoices(input);',
+      "setRadio('track', choices.track);",
+      "setRadio('level', choices.level);",
+      "setRadio('reviewPeriod', choices.reviewPeriod);",
+      'setControl(form.elements.subFunction, choices.subFunction);',
+      'updateTrackDependent();',
+    ]) {
+      assert.ok(apply.includes(call), `applyInput is missing: ${call}`);
+    }
+    const load = app.slice(app.indexOf('function loadExample('), app.indexOf('\n}\n', app.indexOf('function loadExample(')));
+    assert.ok(load.includes('applyInput(sample);'), 'loadExample applies the whole sample');
+    const look = app.slice(app.indexOf('function updateTrackDependent('), app.indexOf('\n}\n', app.indexOf('function updateTrackDependent(')));
+    assert.ok(look.includes('What managers look for in this track:'), 'updateTrackDependent writes the track line');
+  });
+});
+
+describe('Skipped quarters', () => {
+  // Persona 1 (April – March) has no Q4 input at all.
+  const skipQ4 = (reason = 'Parental leave') => {
+    const input = clone(persona('1').input);
+    input.skippedQuarters = [{ quarter: 'Q4', reason }];
+    return input;
+  };
+
+  test('the prompt says "Q4: skipped (reason)" instead of "No input given"', () => {
+    const { prompt } = build(skipQ4());
+    const q4 = between(prompt, '### Q4 (Jan–Mar)', '## Across the year');
+    assert.ok(q4.includes('Q4: skipped (Parental leave).'), q4);
+    assert.ok(!q4.includes('No input given'), 'a skipped quarter is not "No input given"');
+  });
+
+  test('without a reason it still says skipped', () => {
+    const { prompt } = build(skipQ4(''));
+    assert.ok(prompt.includes('Q4: skipped (no reason given).'));
+  });
+
+  test('a skipped quarter is not a gap in "Before you submit"', () => {
+    const input = skipQ4();
+    assert.deepEqual(evidenceGaps(persona('1').input).emptyQuarters, ['Q4'], 'without skipping, Q4 is a gap');
+    const gaps = evidenceGaps(input);
+    assert.deepEqual(gaps.emptyQuarters, []);
+    assert.deepEqual(gaps.skippedQuarters, [{ quarter: 'Q4', reason: 'Parental leave' }]);
+    const { prompt } = build(input);
+    const checklist = between(prompt, '**Before you submit:**', '## My inputs');
+    assert.ok(checklist.includes('Quarters with no input: none.'), checklist);
+    assert.ok(checklist.includes('Skipped quarters (not gaps, do not list them): Q4.'), checklist);
+    assert.match(prompt, /A quarter marked "skipped" is not a gap/);
+  });
+
+  test('evidence gaps in other quarters are still listed', () => {
+    const checklist = between(build(skipQ4()).prompt, '**Before you submit:**', '## My inputs');
+    for (const id of persona('1').expect.missingEvidence) assert.ok(checklist.includes(`[${id}]`), id);
+  });
+
+  test('quarters stay in order Q1 → Q4 with a skipped quarter', () => {
+    const input = clone(persona('2').input);
+    input.skippedQuarters = [{ quarter: 'Q2', reason: 'Joined mid-year' }];
+    input.contributions = input.contributions.filter((c) => c.quarter !== 'Q2');
+    const { prompt } = build(input);
+    const positions = ['### Q1', '### Q2', '### Q3', '### Q4'].map((h) => prompt.indexOf(h));
+    assert.deepEqual([...positions].sort((a, b) => a - b), positions);
+    assert.ok(between(prompt, '### Q2', '### Q3').includes('Q2: skipped (Joined mid-year).'));
+  });
+
+  test("a skipped quarter's contributions are left out, with a warning", () => {
+    const input = clone(persona('2').input);
+    const q2 = input.contributions.filter((c) => c.quarter === 'Q2');
+    assert.ok(q2.length > 0);
+    input.skippedQuarters = [{ quarter: 'Q2', reason: '' }];
+    const result = build(input);
+    for (const item of q2) assert.ok(!result.prompt.includes(item.what), `left out: ${item.what}`);
+    assert.ok(result.warnings.some((w) => w.startsWith(`Q2 is skipped, so its ${q2.length} contributions were left out`)), result.warnings.join(' | '));
+  });
+
+  test('the at-least-3 rule still applies, and skipped contributions do not count', () => {
+    const input = clone(persona('1').input);
+    const counts = Object.fromEntries(['Q1', 'Q2', 'Q3'].map((q) => [q, input.contributions.filter((c) => c.quarter === q).length]));
+    input.skippedQuarters = ['Q1', 'Q2', 'Q3'].filter((q) => counts[q] > 0).slice(0, 2).map((quarter) => ({ quarter, reason: '' }));
+    const kept = input.contributions.filter((c) => !input.skippedQuarters.some((s) => s.quarter === c.quarter)).length;
+    assert.ok(kept < 3, 'test setup: fewer than 3 contributions are left');
+    const result = buildPrompt(input);
+    assert.equal(result.ok, false);
+    assert.equal(result.prompt, null);
+    const error = result.errors.find((e) => e.field === 'contributions');
+    assert.match(error.message, new RegExp(`Add at least 3 contributions in total \\(you have ${kept}\\)\\. Contributions in skipped quarters do not count`));
+  });
+
+  test('skipping every quarter gives the at-least-3 error, not a broken prompt', () => {
+    const input = clone(persona('1').input);
+    input.skippedQuarters = ['Q1', 'Q2', 'Q3', 'Q4'].map((quarter) => ({ quarter, reason: '' }));
+    const result = buildPrompt(input);
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((e) => /Add at least 3 contributions in total \(you have 0\)/.test(e.message)));
+  });
+
+  test('skipped quarters are read leniently: case, plain strings, repeats and unknown quarters', () => {
+    assert.deepEqual(
+      skippedQuarters({ skippedQuarters: [{ quarter: 'q3', reason: '  On leave ' }, 'Q1', { quarter: 'Q3', reason: 'again' }, { quarter: 'Q5' }, null] }),
+      [{ quarter: 'Q1', reason: '' }, { quarter: 'Q3', reason: 'On leave' }],
+    );
+    assert.deepEqual(skippedQuarters({}), []);
+  });
+
+  test('no skipped quarter, no skip wording in the prompt', () => {
+    for (const p of personas) assert.ok(!/skipped/i.test(build(p.input).prompt), p.id);
+  });
+
+  test('the page has a "Skip this quarter" switch and sends skipped quarters to the builder', () => {
+    const app = readFileSync(path.join(ROOT, 'docs', 'app.js'), 'utf8');
+    assert.ok(app.includes("role: 'switch'"), 'the switch has the switch role');
+    assert.ok(app.includes('skippedQuarters: skippedNow(),'), 'collectInput sends skipped quarters');
+    assert.ok(app.includes('skippedQuarters(input)'), 'applyInput restores skipped quarters (drafts)');
+  });
+});
+
+describe('Page features: "Where to find this" tips', () => {
+  const SECTIONS = { contributions: 'h-contrib', appreciation: 'h-appreciation', people: 'h-people', learning: 'h-learning', miss: 'h-miss', nextYear: 'h-next' };
+
+  test('tip texts exist for all 6 sections, and only those', () => {
+    assert.deepEqual(Object.keys(WHERE_TO_FIND).sort(), Object.keys(SECTIONS).sort());
+    for (const [key, tip] of Object.entries(WHERE_TO_FIND)) {
+      assert.ok(Array.isArray(tip.items) && tip.items.length >= 3, `${key}: at least 3 tips`);
+      for (const item of tip.items) assert.ok(typeof item === 'string' && item.trim(), `${key}: empty tip`);
+    }
+  });
+
+  test('the tips cover what CLAUDE.md asked for', () => {
+    const all = (key) => [...WHERE_TO_FIND[key].items, WHERE_TO_FIND[key].tip ?? ''].join(' | ').toLowerCase();
+    const want = {
+      contributions: ['sent mail', 'tickets', 'go-lives', 'status reports', 'dashboards'],
+      appreciation: ['thank', 'appreciate', 'kudos', 'great job', 'chats', 'feedback surveys', 'recognition'],
+      people: ['1:1s', 'interviews', 'knowledge-sharing', 'onboarded or trained'],
+      learning: ['learning-portal', 'certificate', 'badges', 'courses'],
+      miss: ['retrospectives', 'incident reviews', 'escalations', 'what changed'],
+      nextYear: ["last year's goals", "manager's priorities", 'role above yours'],
+    };
+    for (const [key, phrases] of Object.entries(want)) {
+      for (const phrase of phrases) assert.ok(all(key).includes(phrase), `${key}: missing "${phrase}"`);
+    }
+  });
+
+  test('each of the 6 section titles has a chip slot, and the page builds chips from these texts', () => {
+    const html = readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8');
+    for (const [key, headingId] of Object.entries(SECTIONS)) {
+      assert.match(html, new RegExp(`<div class="section-head" data-where="${key}">\\s*<h2 id="${headingId}">`), `${key} chip slot beside #${headingId}`);
+    }
+    const app = readFileSync(path.join(ROOT, 'docs', 'app.js'), 'utf8');
+    assert.ok(app.includes('const tip = WHERE_TO_FIND[head.dataset.where];'), 'chips read their text from content.js');
+    assert.ok(app.includes("event.key === 'Escape' && where.open"), 'Esc closes the popover');
+  });
+});
+
+describe('Page features: "Listen" (recall guide read aloud)', () => {
+  test('the lines are the guide, in the order it is shown', () => {
+    const g = RECALL_GUIDE;
+    assert.deepEqual(recallGuideLines(), [
+      g.title,
+      g.whereToLookTitle,
+      ...g.whereToLook.map((item) => `${item.label}: ${item.text}`),
+      g.forEachItem,
+      g.collectWidely,
+      g.storyTip,
+      g.privacy,
+    ]);
+    assert.equal(recallGuideLines().length, 13);
+    assert.match(recallGuideLines()[0], /^Before you type, spend 30–45 minutes collecting/);
+    assert.match(recallGuideLines().at(-1), /^Privacy:/);
+  });
+
+  test('the page reads those lines one after another, from the first', () => {
+    const app = readFileSync(path.join(ROOT, 'docs', 'app.js'), 'utf8');
+    assert.ok(app.includes('speech.lines = recallGuideLines();'), 'reads recallGuideLines');
+    assert.ok(app.includes('new SpeechSynthesisUtterance(speech.lines[speech.index])'), 'speaks the current line');
+    assert.ok(app.includes('speech.index += 1;'), 'moves on to the next line when one ends');
+    assert.ok(app.includes('utterance.voice = speech.voice;'), 'always sets the chosen voice');
+    assert.ok(app.includes('onDeviceVoice(synth().getVoices()'), 'the voice comes from onDeviceVoice');
+  });
+
+  const online = { name: 'Online voice', lang: 'en-US', localService: false, default: true };
+  const local = { name: 'Device voice', lang: 'en-GB', localService: true, default: false };
+  const localDefault = { name: 'Device default', lang: 'en-US', localService: true, default: true };
+
+  test('online voices are excluded, even when one is the default', () => {
+    assert.equal(onDeviceVoice([online, local], 'en'), local);
+    assert.equal(onDeviceVoice([online], 'en'), null);
+    assert.equal(onDeviceVoice([{ ...local, localService: undefined }], 'en'), null, 'unknown means not on-device');
+  });
+
+  test('prefers the device default; matches the page language; handles no voices', () => {
+    assert.equal(onDeviceVoice([local, localDefault, online], 'en'), localDefault);
+    assert.equal(onDeviceVoice([{ ...local, lang: 'fr-FR' }], 'en'), null);
+    assert.equal(onDeviceVoice([{ ...local, lang: 'EN-gb' }], 'en').name, 'Device voice');
+    assert.equal(onDeviceVoice([], 'en'), null);
+    assert.equal(onDeviceVoice(undefined), null);
+  });
+});
+
+describe('Field hints read naturally', () => {
+  test('Length and Tone explain both choices, with an example that reads as a sentence', () => {
+    assert.equal(FIELDS.length.hint, 'Short = lean bullets. Standard = a little more detail.');
+    assert.match(FIELDS.tone.hint, /^Formal = .+\. Plain = .+\.$/);
+    for (const key of ['length', 'tone']) {
+      assert.match(FIELDS[key].example, /^\w+, if .+\.$/, `${key} example`);
+    }
+  });
+});
+

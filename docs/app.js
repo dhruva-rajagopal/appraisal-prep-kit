@@ -1,6 +1,7 @@
 // UI logic only. Content lives in content.js; prompt rules live in promptBuilder.js.
 // Privacy: no network calls, no cookies, no analytics. A draft is written to localStorage
 // only while "Save draft on this device" is ticked, and "Clear all" removes it.
+// No browser dialogs: confirmations are shown inline.
 
 import {
   LEVELS,
@@ -15,7 +16,10 @@ import {
   OTHER_SUB_FUNCTION_ID,
   OTHER_REVIEW_PERIOD_ID,
   MAX_CONTRIBUTIONS_PER_QUARTER,
+  WHERE_TO_FIND,
   exampleFor,
+  recallGuideLines,
+  onDeviceVoice,
 } from './content.js';
 import {
   buildPrompt,
@@ -25,15 +29,21 @@ import {
   wordBudgets,
   quarterMonths,
   reviewPeriodStartMonth,
+  profileChoices,
+  skippedQuarters,
 } from './promptBuilder.js';
 import { sampleFor, SAMPLE_TRACK_IDS } from './samples.js';
 
 const DRAFT_KEY = 'appraisal-prep-kit:draft:v1';
 const MAX_EXTRA_ROWS = 6; // appreciation, people, certifications, skills
+const COPIED_MS = 2000;
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const supportsFieldSizing = typeof CSS !== 'undefined' && CSS.supports?.('field-sizing', 'content');
 
 // ---------- DOM helpers ----------
 
@@ -59,9 +69,21 @@ function el(tag, attrs = {}, children = []) {
   return node;
 }
 
+// An icon from the inline sprite in index.html.
+function icon(symbolId, className = 'icon') {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', className);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const use = document.createElementNS(SVG_NS, 'use');
+  use.setAttribute('href', `#${symbolId}`);
+  svg.append(use);
+  return svg;
+}
+
 const form = $('#appraisal-form');
-const currentTrack = () => form.elements.track?.value ?? '';
 const checkedValue = (name) => $(`input[name="${name}"]:checked`, form)?.value ?? '';
+const currentTrack = () => checkedValue('track');
 
 // ---------- field builders ----------
 
@@ -88,7 +110,7 @@ function hintParts(fieldKey, labelText) {
 }
 
 // A labelled text input, textarea or select with a hint (ⓘ) and a track-aware example.
-function makeField({ field, name, type = 'text', options = [], rows = 2, wide = false, required, key }) {
+function makeField({ field, name, type = 'text', options = [], rows = 2, wide = false, required, key, autogrow = false, tall = false }) {
   const def = FIELDS[field];
   const isRequired = required ?? def.required;
   const id = nextId(name ?? key ?? field);
@@ -105,7 +127,8 @@ function makeField({ field, name, type = 'text', options = [], rows = 2, wide = 
 
   let control;
   if (type === 'textarea') {
-    control = el('textarea', { ...common, rows });
+    const classes = [autogrow ? 'autogrow' : '', tall ? 'tall' : ''].filter(Boolean).join(' ') || null;
+    control = el('textarea', { ...common, rows, className: classes });
   } else if (type === 'select') {
     control = el('select', common, options.map((o) => el('option', { value: o.value, selected: o.selected, text: o.label })));
   } else {
@@ -120,55 +143,83 @@ function makeField({ field, name, type = 'text', options = [], rows = 2, wide = 
   return { wrap, control };
 }
 
+function legendFor(field, isRequired, toggle) {
+  return el('legend', {}, [
+    el('span', { className: 'field-label' }, [el('span', {}, [FIELDS[field].label, ...(isRequired ? requiredMark() : [])]), toggle]),
+  ]);
+}
+
 // A radio group (fieldset + legend) with a hint.
 function makeChoiceGroup({ field, name, options, inline = false, required, id }) {
-  const def = FIELDS[field];
-  const isRequired = required ?? def.required;
-  const { toggle, hint, hintId } = hintParts(field, def.label);
-  const legendId = nextId('legend');
+  const isRequired = required ?? FIELDS[field].required;
+  const { toggle, hint, hintId } = hintParts(field, FIELDS[field].label);
   const choices = el('div', { className: `choices${inline ? ' inline' : ''}` },
     options.map((option) =>
       el('label', { className: 'check' }, [
-        el('input', {
-          type: 'radio',
-          name,
-          value: option.value,
-          checked: option.checked,
-          'aria-describedby': hintId,
-        }),
+        el('input', { type: 'radio', name, value: option.value, checked: option.checked, 'aria-describedby': hintId }),
         el('span', { text: option.label }),
       ]),
     ),
   );
-  const fieldset = el('fieldset', {
+  return el('fieldset', {
     className: 'choice-group field field-wide',
     id,
     'aria-describedby': hintId,
     'aria-required': isRequired ? 'true' : null,
     dataset: { fieldWrap: field },
-  }, [
-    el('legend', { id: legendId }, [
-      el('span', { className: 'field-label' }, [el('span', {}, [def.label, ...(isRequired ? requiredMark() : [])]), toggle]),
-    ]),
-    hint,
-    choices,
-  ]);
-  return fieldset;
+  }, [legendFor(field, isRequired, toggle), hint, choices]);
+}
+
+// Clickable tiles: native radio buttons (arrow keys, screen readers) styled as cards.
+function makeTileGroup({ field, name, id, variant, options }) {
+  const isRequired = FIELDS[field].required;
+  const { toggle, hint, hintId } = hintParts(field, FIELDS[field].label);
+  const tiles = el('div', { className: `tiles tiles-${variant}` },
+    options.map((option) => {
+      const inputId = nextId(`${name}-${option.value}`);
+      return el('label', { className: 'tile-option', for: inputId }, [
+        el('input', { type: 'radio', id: inputId, name, value: option.value, 'aria-describedby': hintId }),
+        el('span', { className: 'tile', dataset: option.accent ? { accent: option.accent } : {} }, [
+          option.icon ? el('span', { className: 'tile-art' }, [icon(option.icon)]) : null,
+          option.big ? el('span', { className: 'tile-big', text: option.big }) : null,
+          el('span', { className: 'tile-text' }, [
+            el('span', { className: 'tile-name', text: option.label }),
+            option.sub ? el('span', { className: 'tile-sub', text: option.sub }) : null,
+          ]),
+          el('span', { className: 'tile-check' }, [icon('i-check')]),
+        ]),
+      ]);
+    }),
+  );
+  return el('fieldset', {
+    className: 'choice-group field field-wide',
+    id,
+    'aria-describedby': hintId,
+    'aria-required': isRequired ? 'true' : null,
+    dataset: { fieldWrap: field },
+  }, [legendFor(field, isRequired, toggle), hint, tiles]);
 }
 
 // ---------- static sections ----------
 
 function buildProfile() {
-  const box = $('#profile-fields');
-  box.append(
+  const trackGroup = makeTileGroup({
+    field: 'track',
+    name: 'track',
+    id: 'track-group',
+    variant: 'track',
+    // "Support & Run (Operations)" → name "Support & Run", second line "(Operations)".
+    options: TRACKS.map((t) => {
+      const [, main, sub] = t.name.match(/^(.*?)\s*(\(.*\))?$/);
+      return { value: t.id, label: main, sub, icon: `t-${t.id}`, accent: t.id };
+    }),
+  });
+  trackGroup.append(el('p', { className: 'track-look', id: 'track-look', 'aria-live': 'polite', hidden: true }));
+
+  $('#profile-fields').append(
     makeField({ field: 'name', name: 'name' }).wrap,
     makeField({ field: 'roleTitle', name: 'roleTitle' }).wrap,
-    makeField({
-      field: 'track',
-      name: 'track',
-      type: 'select',
-      options: [{ value: '', label: 'Choose your track', selected: true }, ...TRACKS.map((t) => ({ value: t.id, label: t.name }))],
-    }).wrap,
+    trackGroup,
     makeField({
       field: 'subFunction',
       name: 'subFunction',
@@ -176,15 +227,13 @@ function buildProfile() {
       options: [{ value: '', label: 'Choose your function', selected: true }, ...SUB_FUNCTIONS.map((s) => ({ value: s.id, label: s.name }))],
     }).wrap,
     makeField({ field: 'subFunctionOther', name: 'subFunctionOther' }).wrap,
-    makeField({
+    makeTileGroup({
       field: 'level',
       name: 'level',
-      type: 'select',
-      options: [
-        { value: '', label: 'Choose your level', selected: true },
-        ...LEVELS.map((l) => ({ value: l.id, label: `${l.id} ${l.name} (${l.years} years)` })),
-      ],
-    }).wrap,
+      id: 'level-group',
+      variant: 'level',
+      options: LEVELS.map((l) => ({ value: l.id, big: `${l.years} yrs`, label: l.name, sub: l.id })),
+    }),
     makeChoiceGroup({
       field: 'reviewPeriod',
       name: 'reviewPeriod',
@@ -236,53 +285,42 @@ function buildPreferences() {
       field: 'tone',
       name: 'tone',
       inline: true,
-      options: [
-        { value: 'formal', label: 'Formal' },
-        { value: 'plain', label: 'Plain', checked: true },
-      ],
+      options: [{ value: 'formal', label: 'Formal' }, { value: 'plain', label: 'Plain', checked: true }],
     }),
     makeChoiceGroup({
       field: 'length',
       name: 'length',
       inline: true,
-      options: [
-        { value: 'short', label: 'Short' },
-        { value: 'standard', label: 'Standard', checked: true },
-      ],
+      options: [{ value: 'short', label: 'Short' }, { value: 'standard', label: 'Standard', checked: true }],
     }),
   );
-  // Radio groups in this grid look better full width on small screens, half on large.
   $$('#preference-fields .choice-group').forEach((group) => group.classList.remove('field-wide'));
 }
 
+// The guide's paragraphs and list items, in the order "Listen" reads them (recallGuideLines).
+let guideNodes = [];
+
 function buildRecallGuide() {
   const g = RECALL_GUIDE;
-  $('#recall-guide-body').append(
-    el('p', { className: 'guide-title', text: g.title }),
-    el('p', { text: g.whereToLookTitle }),
-    el('ul', { className: 'guide-list' }, g.whereToLook.map((item) =>
-      el('li', {}, [el('strong', { text: `${item.label}:` }), ` ${item.text}`]),
-    )),
-    el('p', { text: g.forEachItem }),
-    el('p', { text: g.collectWidely }),
-    el('p', { text: g.storyTip }),
-    el('p', { text: g.privacy }),
-  );
+  const items = g.whereToLook.map((item) => el('li', {}, [el('strong', { text: `${item.label}:` }), ` ${item.text}`]));
+  const before = [el('p', { className: 'guide-title', text: g.title }), el('p', { text: g.whereToLookTitle })];
+  const after = [g.forEachItem, g.collectWidely, g.storyTip, g.privacy].map((t) => el('p', { text: t }));
+  $('#recall-guide-body').append(...before, el('ul', { className: 'guide-list' }, items), ...after);
+  guideNodes = [...before, ...items, ...after];
 }
 
 function buildMissAndNextYear() {
   $('#miss-fields').append(
-    makeField({ field: 'miss', name: 'miss', type: 'textarea', wide: true }).wrap,
-    makeField({ field: 'missChanged', name: 'missChanged', type: 'textarea', wide: true }).wrap,
+    makeField({ field: 'miss', name: 'miss', type: 'textarea', wide: true, autogrow: true, tall: true }).wrap,
+    makeField({ field: 'missChanged', name: 'missChanged', type: 'textarea', wide: true, autogrow: true, tall: true }).wrap,
   );
   $('#next-fields').append(
-    makeField({ field: 'goals', name: 'goals', type: 'textarea', rows: 3, wide: true }).wrap,
-    makeField({ field: 'certsPlanned', name: 'certsPlanned', type: 'textarea', rows: 2, wide: true }).wrap,
+    makeField({ field: 'goals', name: 'goals', type: 'textarea', rows: 3, wide: true, autogrow: true, tall: true }).wrap,
+    makeField({ field: 'certsPlanned', name: 'certsPlanned', type: 'textarea', rows: 2, wide: true, autogrow: true }).wrap,
     makeField({ field: 'aspiration', name: 'aspiration', wide: true }).wrap,
   );
   for (const name of ['goals', 'certsPlanned']) {
-    const label = $(`label[for="${form.elements[name].id}"]`);
-    label.append(' ', el('span', { className: 'optional', text: '(one per line)' }));
+    $(`label[for="${form.elements[name].id}"]`).append(' ', el('span', { className: 'optional', text: '(one per line)' }));
   }
 }
 
@@ -297,10 +335,10 @@ const ROW_TYPES = {
   contribution: {
     title: 'Contribution',
     fields: [
-      { field: 'what', key: 'what', type: 'textarea', wide: true },
-      { field: 'result', key: 'result' },
-      { field: 'evidence', key: 'evidence' },
-      { field: 'situation', key: 'situation', wide: true },
+      { field: 'what', key: 'what', type: 'textarea', rows: 2, wide: true, autogrow: true, tall: true },
+      { field: 'result', key: 'result', type: 'textarea', rows: 1, autogrow: true },
+      { field: 'evidence', key: 'evidence', type: 'textarea', rows: 1, autogrow: true },
+      { field: 'situation', key: 'situation', type: 'textarea', rows: 1, wide: true, autogrow: true },
     ],
   },
   appreciation: {
@@ -345,17 +383,9 @@ function rowsContainer(type, quarter) {
 
 function addRow(type, values = {}, quarter = null) {
   const spec = ROW_TYPES[type];
-  const container = rowsContainer(type, quarter);
-  const titleId = nextId('row-title');
   const grid = el('div', { className: 'grid' });
   for (const f of spec.fields) {
-    const { wrap, control } = makeField({
-      field: f.field,
-      key: f.key,
-      type: f.type,
-      wide: f.wide,
-      options: f.options?.map((o) => ({ ...o })),
-    });
+    const { wrap, control } = makeField({ ...f, options: f.options?.map((o) => ({ ...o })) });
     if (f.options) {
       $$('option', control).forEach((option, i) => { if (f.options[i].quarter) option.dataset.quarter = f.options[i].quarter; });
     }
@@ -364,20 +394,19 @@ function addRow(type, values = {}, quarter = null) {
   }
   const row = el('div', { className: 'row', role: 'group', dataset: { rowType: type, ...(quarter ? { quarter } : {}) } }, [
     el('div', { className: 'row-head' }, [
-      el('p', { className: 'row-title', id: titleId }),
-      el('button', { type: 'button', className: 'btn-link', dataset: { remove: type } , text: 'Remove' }),
+      el('p', { className: 'row-title' }),
+      el('button', { type: 'button', className: 'btn-link', dataset: { remove: type }, text: 'Remove' }),
     ]),
     grid,
   ]);
-  container.append(row);
+  rowsContainer(type, quarter).append(row);
   renumber(type, quarter);
   return row;
 }
 
 function renumber(type, quarter) {
   const spec = ROW_TYPES[type];
-  const rows = $$('.row', rowsContainer(type, quarter));
-  rows.forEach((row, index) => {
+  $$('.row', rowsContainer(type, quarter)).forEach((row, index) => {
     const title = `${spec.title} ${index + 1}`;
     const fullTitle = quarter ? `${quarter} ${title.toLowerCase()}` : title;
     $('.row-title', row).textContent = title;
@@ -390,29 +419,54 @@ function renumber(type, quarter) {
 function updateAddButtons() {
   for (const quarter of QUARTERS) {
     const button = $(`#add-${quarter}`);
-    const count = $$('.row', $(`#rows-${quarter}`)).length;
-    const full = count >= MAX_CONTRIBUTIONS_PER_QUARTER;
+    const full = $$('.row', $(`#rows-${quarter}`)).length >= MAX_CONTRIBUTIONS_PER_QUARTER;
     button.disabled = full;
     button.textContent = full
       ? `${quarter} is full (${MAX_CONTRIBUTIONS_PER_QUARTER} of ${MAX_CONTRIBUTIONS_PER_QUARTER})`
       : `Add a ${quarter} contribution`;
   }
-  for (const [type, spec] of Object.entries(ROW_TYPES)) {
-    if (!spec.addButton) continue;
-    const count = $$('.row', $(spec.container)).length;
-    $(spec.addButton).disabled = count >= MAX_EXTRA_ROWS;
+  for (const spec of Object.values(ROW_TYPES)) {
+    if (spec.addButton) $(spec.addButton).disabled = $$('.row', $(spec.container)).length >= MAX_EXTRA_ROWS;
   }
+}
+
+// "Skip this quarter": a switch (a native checkbox with role="switch") and an optional reason.
+function skipSwitch(quarter) {
+  const { toggle, hint, hintId } = hintParts('skipQuarter', `${FIELDS.skipQuarter.label} (${quarter})`);
+  const control = el('label', { className: 'switch' }, [
+    el('input', { type: 'checkbox', role: 'switch', id: `skip-${quarter}`, name: `skip-${quarter}`, dataset: { skip: quarter }, 'aria-describedby': hintId, 'aria-controls': `quarter-body-${quarter} skip-box-${quarter}` }),
+    el('span', { className: 'switch-track', 'aria-hidden': 'true' }),
+    el('span', {}, [FIELDS.skipQuarter.label, el('span', { className: 'visually-hidden', text: ` (${quarter})` })]),
+  ]);
+  return { head: el('div', { className: 'skip-control' }, [control, toggle]), hint };
 }
 
 function buildQuarters() {
   const box = $('#quarters');
   for (const quarter of QUARTERS) {
     const headingId = `h-${quarter}`;
+    const skip = skipSwitch(quarter);
+    const reason = makeField({ field: 'skipReason', name: `skipReason-${quarter}` });
+    $('label', reason.wrap).append(el('span', { className: 'visually-hidden', text: ` for skipping ${quarter}` }), ' ', el('span', { className: 'optional', text: '(optional)' }));
     box.append(
-      el('section', { className: 'quarter', 'aria-labelledby': headingId }, [
-        el('h3', { id: headingId }, [quarter, ' ', el('span', { className: 'quarter-months', dataset: { monthsFor: quarter } })]),
-        el('div', { className: 'rows', id: `rows-${quarter}` }),
-        el('button', { type: 'button', className: 'btn btn-secondary btn-add', id: `add-${quarter}`, dataset: { add: 'contribution', quarter } }),
+      el('section', { className: 'quarter', 'aria-labelledby': headingId, dataset: { quarterBox: quarter } }, [
+        el('div', { className: 'quarter-head' }, [
+          el('h3', { id: headingId }, [
+            el('span', { className: 'quarter-tag', text: quarter }),
+            el('span', { className: 'quarter-months', dataset: { monthsFor: quarter } }),
+            el('span', { className: 'skipped-tag', id: `skipped-tag-${quarter}`, text: 'Skipped', hidden: true }),
+          ]),
+          skip.head,
+        ]),
+        skip.hint,
+        el('div', { className: 'skip-box', id: `skip-box-${quarter}`, hidden: true }, [
+          reason.wrap,
+          el('p', { className: 'skip-note', id: `skip-note-${quarter}`, 'aria-live': 'polite' }),
+        ]),
+        el('div', { className: 'quarter-body', id: `quarter-body-${quarter}` }, [
+          el('div', { className: 'rows', id: `rows-${quarter}` }),
+          el('button', { type: 'button', className: 'btn btn-secondary btn-add', id: `add-${quarter}`, dataset: { add: 'contribution', quarter } }),
+        ]),
       ]),
     );
   }
@@ -433,13 +487,28 @@ const readRows = (type) => $$(`.row[data-row-type="${type}"]`, form).map((row) =
   ...readRow(row),
 }));
 
+// ---------- auto-growing text areas ----------
+
+function autogrow(textarea) {
+  if (supportsFieldSizing || !textarea.classList.contains('autogrow')) return;
+  textarea.style.height = 'auto';
+  textarea.style.height = `${textarea.scrollHeight + 2}px`;
+}
+const autogrowAll = () => $$('textarea.autogrow', form).forEach(autogrow);
+
 // ---------- reading and writing the whole form ----------
+
+const isSkipped = (quarter) => Boolean(form.elements[`skip-${quarter}`]?.checked);
+const skippedNow = () => QUARTERS.filter(isSkipped).map((quarter) => ({
+  quarter,
+  reason: form.elements[`skipReason-${quarter}`].value,
+}));
 
 const lines = (value) => value.split('\n').map((l) => l.trim()).filter(Boolean);
 
 function collectInput() {
   const value = (name) => form.elements[name]?.value ?? '';
-  const track = value('track');
+  const track = checkedValue('track');
   const reviewPeriod = checkedValue('reviewPeriod');
   return {
     profile: {
@@ -448,7 +517,7 @@ function collectInput() {
       track,
       subFunction: track === INTERNAL_TRACK_ID ? value('subFunction') : '',
       subFunctionOther: track === INTERNAL_TRACK_ID && value('subFunction') === OTHER_SUB_FUNCTION_ID ? value('subFunctionOther') : '',
-      level: value('level'),
+      level: checkedValue('level'),
       reviewPeriod,
       periodStartMonth: reviewPeriod === OTHER_REVIEW_PERIOD_ID ? value('periodStartMonth') : '',
     },
@@ -461,7 +530,9 @@ function collectInput() {
       tone: checkedValue('tone') || 'plain',
       length: checkedValue('length') || 'standard',
     },
+    // Rows in a skipped quarter are sent too: the prompt builder leaves them out and says so.
     contributions: readRows('contribution'),
+    skippedQuarters: skippedNow(),
     appreciation: readRows('appreciation'),
     people: readRows('people'),
     learning: { certifications: readRows('cert'), skills: readRows('skill') },
@@ -495,14 +566,21 @@ const asLines = (value) => (Array.isArray(value) ? value.join('\n') : value ?? '
 function applyInput(input = {}) {
   const profile = input.profile ?? {};
   const prefs = input.preferences ?? {};
+  const rate = $('#listen-rate').value;
   $$('.rows', form).forEach((container) => container.replaceChildren());
   form.reset();
+  $('#listen-rate').value = rate; // a page setting, not an answer
 
-  for (const name of ['name', 'roleTitle', 'track', 'subFunction', 'subFunctionOther', 'level']) {
-    setControl(form.elements[name], profile[name]);
-  }
-  setRadio('reviewPeriod', profile.reviewPeriod ?? '');
-  setControl(form.elements.periodStartMonth, profile.periodStartMonth);
+  // Track and level tiles, review period and sub-function: every profile choice is set
+  // from profileChoices (unit-tested against every sample), then the dependent parts refresh below.
+  const choices = profileChoices(input);
+  for (const name of ['name', 'roleTitle']) setControl(form.elements[name], profile[name]);
+  setRadio('track', choices.track);
+  setRadio('level', choices.level);
+  setRadio('reviewPeriod', choices.reviewPeriod);
+  setControl(form.elements.periodStartMonth, choices.periodStartMonth);
+  setControl(form.elements.subFunction, choices.subFunction);
+  setControl(form.elements.subFunctionOther, choices.subFunctionOther);
 
   form.elements.useStandardSections.checked = Boolean(input.form?.useStandardSections);
   setControl(form.elements.sectionsText, input.form?.sectionsText);
@@ -533,20 +611,30 @@ function applyInput(input = {}) {
   setControl(form.elements.certsPlanned, asLines(input.nextYear?.certifications));
   setControl(form.elements.aspiration, input.nextYear?.aspiration);
 
+  for (const { quarter, reason } of skippedQuarters(input)) {
+    form.elements[`skip-${quarter}`].checked = true;
+    setControl(form.elements[`skipReason-${quarter}`], reason);
+  }
+
   clearInvalid();
   updateTrackDependent();
   updatePeriodDependent();
   updateStandardSections();
+  QUARTERS.forEach(updateSkip);
+  autogrowAll();
   refreshLive();
 }
 
-function hasUserData() {
+function hasData() {
   return (
     $$('input[type="text"], textarea', form).some((c) => c.value.trim()) ||
-    $$('select', form).some((s) => s.value) ||
-    Boolean(checkedValue('reviewPeriod'))
+    $$('select', form).some((s) => s.value && !s.closest('[data-ui]')) ||
+    ['track', 'level', 'reviewPeriod'].some((name) => Boolean(checkedValue(name)))
   );
 }
+
+// True once the person has typed or clicked in the form (not just loaded an example).
+let userEdited = false;
 
 // ---------- dependent fields ----------
 
@@ -556,19 +644,30 @@ function showField(fieldKey, visible) {
 }
 
 function updateTrackDependent() {
-  const track = currentTrack();
-  const internal = track === INTERNAL_TRACK_ID;
+  const trackId = currentTrack();
+  const track = TRACKS.find((t) => t.id === trackId);
+  const internal = trackId === INTERNAL_TRACK_ID;
   showField('subFunction', internal);
   showField('subFunctionOther', internal && form.elements.subFunction.value === OTHER_SUB_FUNCTION_ID);
 
+  // Hero accent, hero illustration and "what managers look for".
+  if (track) document.documentElement.dataset.track = track.id;
+  else delete document.documentElement.dataset.track;
+  $('#hero-art-svg use').setAttribute('href', `#t-${track ? track.id : 'default'}`);
+  const look = track ? `What managers look for in this track: ${track.metrics}.` : '';
+  for (const node of [$('#hero-track'), $('#track-look')]) {
+    node.textContent = look;
+    node.hidden = !track;
+  }
+
   // Examples follow the selected track.
   for (const node of $$('[data-example-for]')) {
-    node.textContent = `Example: ${exampleFor(node.dataset.exampleFor, track)}`;
+    node.textContent = `Example: ${exampleFor(node.dataset.exampleFor, trackId)}`;
   }
   for (const control of $$('input[type="text"][data-field], textarea[data-field]', form)) {
-    control.placeholder = `e.g. ${exampleFor(control.dataset.field, track)}`;
+    control.placeholder = `e.g. ${exampleFor(control.dataset.field, trackId)}`;
   }
-  if (track && SAMPLE_TRACK_IDS.includes(track)) $('#sample-track').value = track;
+  if (track && SAMPLE_TRACK_IDS.includes(track.id)) $('#sample-track').value = track.id;
 }
 
 function updatePeriodDependent() {
@@ -578,9 +677,8 @@ function updatePeriodDependent() {
     reviewPeriod: period,
     periodStartMonth: form.elements.periodStartMonth.value,
   }));
-
   for (const node of $$('[data-months-for]')) {
-    node.textContent = months ? `(${months[node.dataset.monthsFor]})` : '';
+    node.textContent = months ? months[node.dataset.monthsFor] : '';
   }
   for (const option of $$('option[data-quarter]', form)) {
     const q = option.dataset.quarter;
@@ -591,9 +689,20 @@ function updatePeriodDependent() {
     : 'Choose your review period in Profile to see the months for each quarter.';
 }
 
+// A skipped quarter collapses: its rows hide, and the reason field shows.
+function updateSkip(quarter) {
+  const skipped = isSkipped(quarter);
+  $(`#quarter-body-${quarter}`).hidden = skipped;
+  $(`#skip-box-${quarter}`).hidden = !skipped;
+  $(`#skipped-tag-${quarter}`).hidden = !skipped;
+  const kept = $$('.row', $(`#rows-${quarter}`)).filter((row) => Object.values(readRow(row)).some((v) => v.trim())).length;
+  $(`#skip-note-${quarter}`).textContent = !skipped ? '' : kept > 0
+    ? `Not counted as a gap. Your ${kept} ${quarter} contribution${kept === 1 ? ' is' : 's are'} kept here but left out of the prompt while this quarter is skipped.`
+    : 'Not counted as a gap. The prompt will say this quarter was skipped.';
+}
+
 function updateStandardSections() {
-  const standard = form.elements.useStandardSections.checked;
-  form.elements.sectionsText.disabled = standard;
+  form.elements.sectionsText.disabled = form.elements.useStandardSections.checked;
 }
 
 // ---------- live panels: word budgets, evidence meter, stale prompt, draft ----------
@@ -649,9 +758,7 @@ function refreshLive() {
   const input = collectInput();
   renderBudgets();
   renderMeter(input);
-  if (!$('#output').hidden) {
-    $('#stale-note').hidden = JSON.stringify(input) === lastBuilt;
-  }
+  if (!$('#output').hidden) $('#stale-note').hidden = JSON.stringify(input) === lastBuilt;
   saveDraft(input);
 }
 
@@ -694,14 +801,36 @@ function readDraft() {
   }
 }
 
+// ---------- inline confirm (no browser dialogs) ----------
+
+function showInlineConfirm(box, { message, confirmLabel, onConfirm, returnFocus }) {
+  const messageId = nextId('confirm-msg');
+  const close = () => {
+    box.hidden = true;
+    box.replaceChildren();
+    returnFocus?.focus();
+  };
+  const yes = el('button', { type: 'button', className: 'btn btn-primary btn-small', text: confirmLabel });
+  const no = el('button', { type: 'button', className: 'btn btn-secondary btn-small', text: 'Cancel' });
+  yes.addEventListener('click', () => { box.hidden = true; box.replaceChildren(); onConfirm(); });
+  no.addEventListener('click', close);
+  box.onkeydown = (event) => { if (event.key === 'Escape') close(); };
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-labelledby', messageId);
+  box.replaceChildren(el('p', { id: messageId, text: message }), yes, no);
+  box.hidden = false;
+  yes.focus();
+}
+
 // ---------- errors ----------
 
 function clearInvalid() {
   $$('[aria-invalid="true"]', form).forEach((node) => node.removeAttribute('aria-invalid'));
 }
 
+// The prompt builder numbers contributions without the skipped quarters, so skip them here too.
 function contributionTarget(message) {
-  const rows = $$('.row[data-row-type="contribution"]', form);
+  const rows = $$('.row[data-row-type="contribution"]', form).filter((row) => !isSkipped(row.dataset.quarter));
   const nonBlank = rows.filter((row) => Object.values(readRow(row)).some((v) => v.trim()));
   const match = message.match(/^Contribution (\d+)/);
   if (match) {
@@ -709,13 +838,20 @@ function contributionTarget(message) {
     if (row) return $('[data-key="what"]', row);
   }
   const emptyWhat = rows.map((row) => $('[data-key="what"]', row)).find((c) => !c.value.trim());
-  return emptyWhat ?? $('#add-Q1');
+  const open = QUARTERS.find((q) => !isSkipped(q));
+  return emptyWhat ?? (open ? $(`#add-${open}`) : $('#skip-Q1'));
+}
+
+function groupTarget(groupId) {
+  const group = $(`#${groupId}`);
+  return { mark: group, focus: $('input:checked', group) ?? $('input[type="radio"]', group), anchor: group };
 }
 
 function errorTarget(error) {
   switch (error.field) {
-    case 'reviewPeriod':
-      return { mark: $('#review-period'), focus: $('#review-period input[type="radio"]') };
+    case 'track': return groupTarget('track-group');
+    case 'level': return groupTarget('level-group');
+    case 'reviewPeriod': return groupTarget('review-period');
     case 'formSections':
       return { mark: form.elements.sectionsText, focus: form.elements.sectionsText };
     case 'contributions': {
@@ -724,7 +860,7 @@ function errorTarget(error) {
     }
     default: {
       const control = form.elements[error.field];
-      return control ? { mark: control, focus: control } : { mark: null, focus: null };
+      return control?.tagName ? { mark: control, focus: control } : { mark: null, focus: null };
     }
   }
 }
@@ -733,15 +869,14 @@ function showErrors(errors) {
   clearInvalid();
   const box = $('#errors');
   const items = errors.map((error) => {
-    const { mark, focus } = errorTarget(error);
+    const { mark, focus, anchor } = errorTarget(error);
     if (mark) mark.setAttribute('aria-invalid', 'true');
-    // A link to the field: wraps like text, and works with the keyboard.
-    const anchorId = (error.field === 'reviewPeriod' ? $('#review-period') : focus)?.id ?? 'appraisal-form';
+    const anchorId = (anchor ?? focus)?.id ?? 'appraisal-form';
     const link = el('a', { href: `#${anchorId}`, className: 'error-link', text: error.message });
     link.addEventListener('click', (event) => {
       event.preventDefault();
-      focus?.focus();
-      focus?.scrollIntoView({ block: 'center' });
+      focus?.focus({ preventScroll: true });
+      (anchor ?? focus)?.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
     });
     return el('li', {}, [link]);
   });
@@ -779,24 +914,34 @@ function onBuild(event) {
   $('#stale-note').hidden = true;
   lastBuilt = JSON.stringify(input);
   output.hidden = false;
-  $('#h-output').focus();
-  output.scrollIntoView({ block: 'start' });
+  $('#h-output').focus({ preventScroll: true });
+  output.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
+}
+
+let copiedTimer = null;
+function showCopied() {
+  const button = $('#copy-prompt');
+  button.textContent = 'Copied ✓';
+  $('#copy-status').textContent = 'Copied. Now paste it into your AI assistant.';
+  clearTimeout(copiedTimer);
+  copiedTimer = setTimeout(() => {
+    button.textContent = 'Copy';
+    $('#copy-status').textContent = '';
+  }, COPIED_MS);
 }
 
 async function copyPrompt() {
   const textarea = $('#prompt-text');
-  const status = $('#copy-status');
   try {
     await navigator.clipboard.writeText(textarea.value);
-    status.textContent = 'Copied. Now paste it into your AI assistant.';
+    showCopied();
   } catch {
     textarea.focus();
     textarea.select();
     let copied = false;
     try { copied = document.execCommand('copy'); } catch { copied = false; }
-    status.textContent = copied
-      ? 'Copied. Now paste it into your AI assistant.'
-      : 'The prompt is selected. Press Ctrl+C (or Cmd+C on a Mac) to copy it.';
+    if (copied) showCopied();
+    else $('#copy-status').textContent = 'The prompt is selected. Press Ctrl+C (or Cmd+C on a Mac) to copy it.';
   }
 }
 
@@ -812,31 +957,57 @@ function downloadPrompt() {
   $('#copy-status').textContent = 'Downloaded as a .txt file.';
 }
 
-// ---------- toolbar: samples, draft, clear ----------
+// ---------- examples, draft, clear ----------
 
-function loadSample() {
-  const trackId = $('#sample-track').value;
+function loadExample(trackId) {
   const sample = sampleFor(trackId);
   if (!sample) return;
-  if (hasUserData() && !window.confirm('Replace your answers with a fictional sample?')) return;
   applyInput(sample);
+  userEdited = false;
   $('#output').hidden = true;
   $('#errors').hidden = true;
   const track = TRACKS.find((t) => t.id === trackId);
-  setToolbarStatus(`Loaded the fictional ${track.name} sample. Replace it with your own facts.`);
+  setToolbarStatus(`Showing the ${track.name} example. Replace it with your own facts.`);
 }
 
-function clearAll() {
-  if (!window.confirm('Clear all answers and remove any draft saved on this device?')) return;
+function onSeeExample() {
+  const trackId = $('#sample-track').value;
+  if (userEdited && hasData()) {
+    showInlineConfirm($('#sample-confirm'), {
+      message: 'This will replace your answers.',
+      confirmLabel: 'Replace',
+      onConfirm: () => { loadExample(trackId); $('#load-sample').focus(); },
+      returnFocus: $('#load-sample'),
+    });
+    return;
+  }
+  loadExample(trackId);
+}
+
+function clearEverything() {
   removeDraft();
   $('#save-draft').checked = false;
   applyInput({});
+  userEdited = false;
   $('#prompt-text').value = '';
   $('#output').hidden = true;
   $('#errors').hidden = true;
   lastBuilt = null;
   setToolbarStatus('Everything is cleared, including any saved draft.');
   form.elements.name.focus();
+}
+
+function onClearAll() {
+  if (!hasData() && !readDraft()) {
+    setToolbarStatus('There is nothing to clear.');
+    return;
+  }
+  showInlineConfirm($('#clear-confirm'), {
+    message: 'This clears every answer and any draft saved on this device.',
+    confirmLabel: 'Clear everything',
+    onConfirm: clearEverything,
+    returnFocus: $('#clear-all'),
+  });
 }
 
 function onSaveDraftToggle(event) {
@@ -853,14 +1024,18 @@ function onSaveDraftToggle(event) {
 
 function onFormChange(event) {
   const target = event.target;
+  if (target.closest?.('[data-ui]')) return; // page settings such as the reading speed, not answers
+  if (event.isTrusted) userEdited = true;
   if (target.getAttribute?.('aria-invalid') === 'true') target.removeAttribute('aria-invalid');
   const group = target.closest?.('fieldset[aria-invalid="true"]');
   if (group) group.removeAttribute('aria-invalid');
+  if (target.tagName === 'TEXTAREA') autogrow(target);
 
   const name = target.name;
   if (name === 'track' || name === 'subFunction') updateTrackDependent();
   if (name === 'reviewPeriod' || name === 'periodStartMonth') updatePeriodDependent();
   if (name === 'useStandardSections') updateStandardSections();
+  if (target.dataset?.skip) updateSkip(target.dataset.skip);
   scheduleRefresh();
 }
 
@@ -891,10 +1066,189 @@ function onClick(event) {
     const quarter = row.dataset.quarter ?? null;
     row.remove();
     renumber(type, quarter);
-    const addButton = type === 'contribution' ? $(`#add-${quarter}`) : $(ROW_TYPES[type].addButton);
-    addButton.focus();
+    if (quarter) updateSkip(quarter);
+    (type === 'contribution' ? $(`#add-${quarter}`) : $(ROW_TYPES[type].addButton)).focus();
     scheduleRefresh();
   }
+}
+
+// ---------- "Listen": read the recall guide aloud ----------
+// Uses the browser's own speechSynthesis with an on-device voice only (localService), so the
+// text is never sent to an online voice. Only the guide is read, never the person's answers.
+// Pause cancels and remembers the line; Resume starts that line again (pause() is unreliable
+// on some browsers). If there is no speech or no on-device voice, the controls stay hidden.
+
+const speech = { voice: null, lines: [], index: 0, state: 'idle', run: 0 };
+const synth = () => window.speechSynthesis;
+
+const pickVoice = () => onDeviceVoice(synth().getVoices(), document.documentElement.lang || 'en');
+
+function markReading(index) {
+  guideNodes.forEach((node, i) => node.classList.toggle('reading', i === index));
+}
+
+const LISTEN_LABELS = {
+  idle: ['🔊', 'Listen', 'Listen to the recall guide'],
+  playing: ['⏸', 'Pause', 'Pause reading'],
+  paused: ['▶', 'Resume', 'Resume reading'],
+};
+
+function setListenState(state, status) {
+  speech.state = state;
+  const [symbol, text, label] = LISTEN_LABELS[state];
+  const play = $('#listen-play');
+  play.replaceChildren(el('span', { 'aria-hidden': 'true', text: symbol }), ` ${text}`);
+  play.setAttribute('aria-label', label);
+  const stop = $('#listen-stop');
+  if (state === 'idle' && document.activeElement === stop) play.focus();
+  stop.hidden = state === 'idle';
+  if (status !== undefined) $('#listen-status').textContent = status;
+}
+
+function speakFrom(index) {
+  const run = ++speech.run;
+  synth().cancel();
+  speech.index = index;
+  const next = () => {
+    if (run !== speech.run) return;
+    if (speech.index >= speech.lines.length) {
+      stopListening('Finished reading the recall guide.');
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(speech.lines[speech.index]);
+    utterance.voice = speech.voice;
+    utterance.lang = speech.voice.lang;
+    utterance.rate = Number($('#listen-rate').value) || 1;
+    utterance.onend = () => {
+      if (run !== speech.run) return;
+      speech.index += 1;
+      next();
+    };
+    utterance.onerror = (event) => {
+      if (run !== speech.run || event.error === 'interrupted' || event.error === 'canceled') return;
+      stopListening('Sorry, your browser could not read the guide aloud.');
+    };
+    markReading(speech.index);
+    synth().speak(utterance);
+  };
+  next();
+}
+
+function stopListening(status = 'Stopped.') {
+  speech.run += 1;
+  synth().cancel();
+  speech.index = 0;
+  markReading(-1);
+  setListenState('idle', status);
+}
+
+function onListenPlay() {
+  if (speech.state === 'playing') {
+    speech.run += 1; // the cancelled line must not move us on
+    synth().cancel();
+    setListenState('paused', 'Paused.');
+    return;
+  }
+  const from = speech.state === 'paused' ? speech.index : 0;
+  $('#recall-guide').open = true;
+  speech.lines = recallGuideLines();
+  setListenState('playing', from === 0 ? 'Reading the recall guide aloud.' : 'Reading resumed.');
+  speakFrom(from);
+}
+
+function onListenRate() {
+  if (speech.state === 'playing') speakFrom(speech.index); // restart this line at the new speed
+}
+
+function initListen() {
+  const box = $('#listen');
+  if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') return;
+  const update = () => {
+    if (speech.state !== 'idle') return;
+    speech.voice = pickVoice();
+    box.hidden = !speech.voice;
+  };
+  setListenState('idle');
+  update();
+  if (typeof synth().addEventListener === 'function') synth().addEventListener('voiceschanged', update);
+  else synth().onvoiceschanged = update;
+  $('#listen-play').addEventListener('click', onListenPlay);
+  $('#listen-stop').addEventListener('click', () => stopListening());
+  $('#listen-rate').addEventListener('change', onListenRate);
+  window.addEventListener('pagehide', () => { if (speech.state !== 'idle') stopListening(); });
+}
+
+// ---------- "Where to find this" chips ----------
+// A small popover that opens on hover, focus or tap. Esc closes it. Hover can move onto the
+// popover without closing it, and a click or tap pins it open until clicked again.
+
+const where = { open: null, pinned: false, timer: null };
+const whereParts = (chip) => ({ wrap: chip.closest('.where'), pop: document.getElementById(chip.getAttribute('aria-controls')) });
+
+function openWhere(chip, { pin = false } = {}) {
+  clearTimeout(where.timer);
+  if (where.open && where.open !== chip) closeWhere();
+  if (where.open !== chip) {
+    chip.setAttribute('aria-expanded', 'true');
+    whereParts(chip).pop.hidden = false;
+    where.open = chip;
+    where.pinned = false;
+  }
+  if (pin) where.pinned = true;
+}
+
+function closeWhere() {
+  clearTimeout(where.timer);
+  if (!where.open) return;
+  where.open.setAttribute('aria-expanded', 'false');
+  whereParts(where.open).pop.hidden = true;
+  where.open = null;
+  where.pinned = false;
+}
+
+function buildWhereChips() {
+  for (const head of $$('[data-where]')) {
+    const tip = WHERE_TO_FIND[head.dataset.where];
+    const title = [...$('h2', head).childNodes].filter((n) => !n.classList?.contains('num')).map((n) => n.textContent).join('').trim();
+    const popId = `where-${head.dataset.where}`;
+    const chip = el('button', {
+      type: 'button',
+      className: 'where-chip',
+      'aria-expanded': 'false',
+      'aria-controls': popId,
+      'aria-label': `Where to find this: ${title}`,
+    }, [el('span', { 'aria-hidden': 'true', text: '💡' }), ' Where to find this']);
+    const pop = el('div', { id: popId, className: 'where-pop', hidden: true }, [
+      el('p', { className: 'where-title', text: `Where to find this: ${title}` }),
+      el('ul', {}, tip.items.map((item) => el('li', { text: item }))),
+      tip.tip ? el('p', { className: 'where-tip', text: tip.tip }) : null,
+    ]);
+    const wrap = el('div', { className: 'where' }, [chip, pop]);
+    head.append(wrap);
+
+    chip.addEventListener('click', () => {
+      if (where.open === chip && where.pinned) closeWhere();
+      else openWhere(chip, { pin: true });
+    });
+    wrap.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') openWhere(chip); });
+    wrap.addEventListener('pointerleave', (event) => {
+      if (event.pointerType !== 'mouse' || where.open !== chip) return;
+      clearTimeout(where.timer);
+      where.timer = setTimeout(() => { if (!where.pinned && where.open === chip) closeWhere(); }, 250);
+    });
+    wrap.addEventListener('focusin', () => openWhere(chip));
+    wrap.addEventListener('focusout', (event) => {
+      if (where.open === chip && !wrap.contains(event.relatedTarget)) closeWhere();
+    });
+  }
+  document.addEventListener('keydown', (event) => {
+    // Focus stays where it is (the popover has nothing focusable), so it does not reopen.
+    if (event.key === 'Escape' && where.open) closeWhere();
+  });
+  // A tap or click anywhere else closes it.
+  document.addEventListener('pointerdown', (event) => {
+    if (where.open && !whereParts(where.open).wrap.contains(event.target)) closeWhere();
+  });
 }
 
 // ---------- start ----------
@@ -909,13 +1263,15 @@ function init() {
   buildRecallGuide();
   buildQuarters();
   buildMissAndNextYear();
+  buildWhereChips();
+  initListen();
 
   form.addEventListener('input', onFormChange);
   form.addEventListener('change', onFormChange);
   form.addEventListener('submit', onBuild);
   document.addEventListener('click', onClick);
-  $('#load-sample').addEventListener('click', loadSample);
-  $('#clear-all').addEventListener('click', clearAll);
+  $('#load-sample').addEventListener('click', onSeeExample);
+  $('#clear-all').addEventListener('click', onClearAll);
   $('#save-draft').addEventListener('change', onSaveDraftToggle);
   $('#copy-prompt').addEventListener('click', copyPrompt);
   $('#download-prompt').addEventListener('click', downloadPrompt);
@@ -924,6 +1280,7 @@ function init() {
   if (draft) {
     $('#save-draft').checked = true;
     applyInput(draft.input);
+    userEdited = true; // a saved draft is the person's own work
     const when = draft.savedAt ? new Date(draft.savedAt).toLocaleString() : 'earlier';
     setToolbarStatus(`Draft restored from this device (saved ${when}).`);
   } else {

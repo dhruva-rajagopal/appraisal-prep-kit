@@ -88,6 +88,10 @@ The example changes with the selected track.
 5. **Contributions by quarter (Q1–Q4):** up to 3 per quarter. At least 3 in total are required.
    Fields: What I did* (1–2 lines); Result (with a number if possible); Evidence (where it
    is proven: email date, ticket ID, document, dashboard); optional Situation / challenge.
+   Each quarter has a "Skip this quarter" switch with an optional reason (for example joined
+   mid-year, leave). A skipped quarter collapses and its contributions are left out. It is not
+   counted as a gap in "Before you submit", and the prompt says "Q2: skipped (reason)".
+   The at-least-3 rule still applies.
 6. **Appreciation:** quarter, from (role, name optional), for what, evidence.
 7. **People:** mentoring, hiring or knowledge sharing: when, who (role or count), how, result.
 8. **Learning:** certifications (name, date), skills learned and where they were applied.
@@ -143,8 +147,14 @@ you paste into AI tools.
 - "Build my prompt" → shows the prompt with **Copy** and **Download .txt** buttons.
 - Links that open ChatGPT, Claude, Gemini and Copilot in a new tab (the user pastes the prompt).
 - Evidence meter: "9 of 12 items have evidence".
-- "Load sample (fictional)" for each track.
+- "See an example" for each track, with the footnote "* Examples use made-up people and companies."
 - "Save draft on this device" checkbox and a "Clear all" button.
+- "🔊 Listen" next to the Recall guide heading: reads the guide aloud, in order, with the browser's
+  own speechSynthesis and an on-device voice only (never an online voice). Play/Pause, Stop and a
+  speed choice (0.9x / 1x / 1.2x). Hidden when speech or an on-device voice is not available.
+- "💡 Where to find this" chip next to the titles of Contributions, Appreciation, People, Learning,
+  One miss and Next year. It opens a small popover on hover, focus or tap; Esc closes it.
+  The tip texts live in content.js.
 - Footer: "Runs entirely in your browser. Nothing is sent or stored by this site."
 
 ## Tests (`node --test`)

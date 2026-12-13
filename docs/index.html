@@ -2,29 +2,77 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- Privacy: only this site's own files may load. No external scripts, styles, fonts or network calls. -->
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Prepare a crisp, evidence-based self-appraisal. Builds a ready-to-paste prompt for the AI assistant you already use. Runs entirely in your browser.">
-  <title>Appraisal Prep Kit</title>
+  <meta name="description" content="Year in Proof: prepare a crisp, evidence-based self-appraisal. Builds a ready-to-paste prompt for the AI assistant you already use. Runs entirely in your browser.">
+  <title>Year in Proof · Appraisal Prep Kit</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
+  <!-- Inline SVG sprite: every icon and illustration on the page. Nothing is loaded from elsewhere. -->
+  <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-collect" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v2.5"/><path d="M3 7v10a2 2 0 0 0 2 2h6.5"/><circle cx="16.5" cy="15.5" r="3.5"/><path d="m19 18 2.5 2.5"/></symbol>
+    <symbol id="i-fill" viewBox="0 0 24 24"><rect x="3.5" y="3" width="12" height="18" rx="2"/><path d="M7 8h5M7 12h5M7 16h2.5"/><path d="m13 19.5 7-7a1.4 1.4 0 0 1 2 2l-7 7H13z"/></symbol>
+    <symbol id="i-build" viewBox="0 0 24 24"><path d="m3.5 20.5 11-11"/><path d="m12.5 7.5 2-2 4 4-2 2"/><path d="M18 2.5v3M16.5 4h3M6 4v2.5M4.75 5.25h2.5M19.5 14.5v2.5M18.25 15.75h2.5"/></symbol>
+    <symbol id="i-paste" viewBox="0 0 24 24"><rect x="3.5" y="4" width="11" height="15" rx="2"/><path d="M7 4V2.75h4V4"/><path d="M7 9h4.5M7 12.5h4.5"/><path d="M14 14.5h6.5a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H18l-2.5 2.25V20H14a1 1 0 0 1-1-1v-3.5a1 1 0 0 1 1-1z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></symbol>
+    <symbol id="t-default" viewBox="0 0 48 48"><path d="M12 4h17l9 9v31H12z"/><path d="M29 4v9h9"/><path d="m18 29 5 5 9-11"/></symbol>
+    <symbol id="t-development" viewBox="0 0 48 48"><rect x="4" y="8" width="40" height="32" rx="4"/><path d="M4 15h40"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/><path d="m18 22-5 5 5 5M30 22l5 5-5 5M26.5 20l-5 14"/></symbol>
+    <symbol id="t-architecture" viewBox="0 0 48 48"><rect x="4" y="4" width="40" height="40" rx="3"/><path d="M4 14h40M4 24h40M4 34h40M14 4v40M24 4v40M34 4v40" stroke-opacity=".35"/><path d="M11 37V21l13-9 13 9v16z"/><path d="M20 37v-8h8v8"/></symbol>
+    <symbol id="t-support-run" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" stroke-opacity=".35"/><path d="M4 26h9l4-10 6 20 5-14 3 4h13"/></symbol>
+    <symbol id="t-delivery-management" viewBox="0 0 48 48"><path d="M7 40c6-10 14-4 18-12s9-9 12-11" stroke-dasharray="2.5 4"/><circle cx="7" cy="40" r="2.5"/><path d="M37 26V5"/><path d="M37 6h8.5l-3 4.5 3 4.5H37"/></symbol>
+    <symbol id="t-internal" viewBox="0 0 48 48"><path d="M27 42V11l14-4v35"/><path d="M32 15h4M32 21h4M32 27h4M32 33h4"/><path d="M3 42h42"/><circle cx="12" cy="23" r="4"/><path d="M5 37c0-4 3-7.5 7-7.5s7 3.5 7 7.5"/><circle cx="21.5" cy="27" r="3"/><path d="M18 37.5c.4-3.3 1.7-5.6 3.5-5.6s2.9 1.3 3.5 3.1"/></symbol>
+  </svg>
+
   <a class="skip-link" href="#main">Skip to the form</a>
 
-  <header class="site-header">
-    <div class="wrap">
-      <h1>Appraisal Prep Kit</h1>
-      <p class="lede">Turn your year into a crisp, evidence-based self-appraisal. Answer the questions,
-        then paste the prompt into the AI assistant you already use.</p>
-      <ol class="steps">
-        <li><strong>Collect</strong> your evidence, quarter by quarter.</li>
-        <li><strong>Fill in</strong> the form below. Fields marked <span class="req" aria-hidden="true">*</span><span class="visually-hidden">with an asterisk</span> are required.</li>
-        <li><strong>Build</strong> your prompt, copy it and paste it into your AI assistant.</li>
+  <header class="hero" id="hero">
+    <div class="hero-art" aria-hidden="true">
+      <svg class="icon" id="hero-art-svg" focusable="false"><use href="#t-default"></use></svg>
+    </div>
+    <div class="wrap hero-inner">
+      <h1 class="hero-title">Year in Proof</h1>
+      <p class="hero-subtitle">Appraisal Prep Kit</p>
+      <p class="hero-tagline">Turn your year into a crisp, evidence-based self-appraisal your manager will actually read.</p>
+      <p class="hero-track" id="hero-track" hidden></p>
+
+      <div class="example-loader">
+        <div class="example-controls">
+          <label for="sample-track" class="visually-hidden">Example track</label>
+          <select id="sample-track"></select>
+          <button type="button" id="load-sample" class="btn btn-hero" aria-describedby="example-footnote">See an example<span aria-hidden="true">*</span></button>
+        </div>
+        <div id="sample-confirm" class="inline-confirm" hidden></div>
+        <p class="footnote" id="example-footnote">* Examples use made-up people and companies.</p>
+      </div>
+
+      <ol class="flow" aria-label="How it works">
+        <li class="flow-step flow-teal">
+          <span class="flow-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-collect"></use></svg></span>
+          <span class="flow-text"><strong>Collect</strong> your evidence, quarter by quarter</span>
+          <svg class="icon flow-arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"></use></svg>
+        </li>
+        <li class="flow-step flow-amber">
+          <span class="flow-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-fill"></use></svg></span>
+          <span class="flow-text"><strong>Fill</strong> the guided form</span>
+          <svg class="icon flow-arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"></use></svg>
+        </li>
+        <li class="flow-step flow-coral">
+          <span class="flow-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-build"></use></svg></span>
+          <span class="flow-text"><strong>Build</strong> your prompt</span>
+          <svg class="icon flow-arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"></use></svg>
+        </li>
+        <li class="flow-step flow-sky">
+          <span class="flow-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-paste"></use></svg></span>
+          <span class="flow-text"><strong>Paste</strong> into any AI you use</span>
+        </li>
       </ol>
     </div>
   </header>
@@ -34,73 +82,90 @@
       <p class="notice notice-error">This page needs JavaScript to build your prompt. Nothing is sent anywhere: it all runs in your browser.</p>
     </noscript>
 
-    <section class="toolbar" aria-label="Samples and draft">
-      <div class="toolbar-row">
-        <label for="sample-track">Load a sample</label>
-        <div class="inline-controls">
-          <select id="sample-track"></select>
-          <button type="button" id="load-sample" class="btn btn-secondary">Load sample (fictional)</button>
-        </div>
-      </div>
-      <div class="toolbar-row">
-        <label class="check">
-          <input type="checkbox" id="save-draft">
-          <span>Save draft on this device</span>
-        </label>
-        <button type="button" id="clear-all" class="btn btn-danger">Clear all</button>
-      </div>
+    <section class="draft-bar" aria-label="Draft">
+      <label class="check">
+        <input type="checkbox" id="save-draft">
+        <span>Save draft on this device</span>
+      </label>
+      <button type="button" id="clear-all" class="btn btn-danger">Clear all</button>
+      <div id="clear-confirm" class="inline-confirm inline-confirm-light" hidden></div>
       <p id="toolbar-status" class="status" role="status" aria-live="polite"></p>
     </section>
 
+    <p class="required-note">Fields marked <span class="req" aria-hidden="true">*</span><span class="visually-hidden">with an asterisk</span> are required.</p>
+
     <form id="appraisal-form" novalidate>
-      <section class="card" aria-labelledby="h-profile">
-        <h2 id="h-profile"><span class="num">1</span> Profile</h2>
+      <section class="card accent-1" aria-labelledby="h-profile">
+        <h2 id="h-profile"><span class="num" aria-hidden="true">1</span> Profile</h2>
         <div class="grid" id="profile-fields"></div>
       </section>
 
-      <section class="card" aria-labelledby="h-form">
-        <h2 id="h-form"><span class="num">2</span> Your company's form</h2>
+      <section class="card accent-2" aria-labelledby="h-form">
+        <h2 id="h-form"><span class="num" aria-hidden="true">2</span> Your company's form</h2>
         <p class="section-intro">Paste the section names and weightage from your appraisal form, or use the standard sections.</p>
         <div id="form-fields"></div>
         <div id="budget-preview" class="budget-preview" aria-live="polite"></div>
       </section>
 
-      <section class="card" aria-labelledby="h-prefs">
-        <h2 id="h-prefs"><span class="num">3</span> Preferences</h2>
+      <section class="card accent-3" aria-labelledby="h-prefs">
+        <h2 id="h-prefs"><span class="num" aria-hidden="true">3</span> Preferences</h2>
         <div class="grid" id="preference-fields"></div>
       </section>
 
-      <section class="card card-guide" aria-labelledby="h-guide">
-        <h2 id="h-guide"><span class="num">4</span> Recall guide</h2>
+      <section class="card accent-4 card-guide" aria-labelledby="h-guide">
+        <div class="section-head">
+          <h2 id="h-guide"><span class="num" aria-hidden="true">4</span> Recall guide</h2>
+          <!-- Reads the guide aloud with the browser's own speech (on-device voices only). Hidden when not available. -->
+          <div class="listen" id="listen" data-ui hidden>
+            <button type="button" class="btn btn-secondary btn-small" id="listen-play"></button>
+            <button type="button" class="btn btn-secondary btn-small" id="listen-stop" hidden><span aria-hidden="true">⏹</span> Stop</button>
+            <label class="listen-rate" for="listen-rate">Speed
+              <select id="listen-rate">
+                <option value="0.9">0.9x</option>
+                <option value="1" selected>1x</option>
+                <option value="1.2">1.2x</option>
+              </select>
+            </label>
+            <p id="listen-status" class="visually-hidden" role="status" aria-live="polite"></p>
+          </div>
+        </div>
         <details id="recall-guide" open>
           <summary>Show or hide the recall guide</summary>
           <div id="recall-guide-body"></div>
         </details>
       </section>
 
-      <section class="card" aria-labelledby="h-contrib">
-        <h2 id="h-contrib"><span class="num">5</span> Contributions by quarter</h2>
+      <section class="card accent-5" aria-labelledby="h-contrib">
+        <div class="section-head" data-where="contributions">
+          <h2 id="h-contrib"><span class="num" aria-hidden="true">5</span> Contributions by quarter</h2>
+        </div>
         <p class="section-intro">Up to 3 per quarter. At least 3 in total are required.
           <span id="period-reminder"></span></p>
         <div id="quarters"></div>
       </section>
 
-      <section class="card" aria-labelledby="h-appreciation">
-        <h2 id="h-appreciation"><span class="num">6</span> Appreciation</h2>
+      <section class="card accent-6" aria-labelledby="h-appreciation">
+        <div class="section-head" data-where="appreciation">
+          <h2 id="h-appreciation"><span class="num" aria-hidden="true">6</span> Appreciation</h2>
+        </div>
         <p class="section-intro">Thanks or recognition you received, and where the message is.</p>
         <div id="appreciation-rows" class="rows"></div>
         <button type="button" class="btn btn-secondary btn-add" id="add-appreciation">Add appreciation</button>
       </section>
 
-      <section class="card" aria-labelledby="h-people">
-        <h2 id="h-people"><span class="num">7</span> People</h2>
+      <section class="card accent-7" aria-labelledby="h-people">
+        <div class="section-head" data-where="people">
+          <h2 id="h-people"><span class="num" aria-hidden="true">7</span> People</h2>
+        </div>
         <p class="section-intro">Mentoring, hiring or knowledge sharing.</p>
         <div id="people-rows" class="rows"></div>
         <button type="button" class="btn btn-secondary btn-add" id="add-people">Add people item</button>
       </section>
 
-      <section class="card" aria-labelledby="h-learning">
-        <h2 id="h-learning"><span class="num">8</span> Learning</h2>
+      <section class="card accent-8" aria-labelledby="h-learning">
+        <div class="section-head" data-where="learning">
+          <h2 id="h-learning"><span class="num" aria-hidden="true">8</span> Learning</h2>
+        </div>
         <h3>Certifications</h3>
         <div id="cert-rows" class="rows"></div>
         <button type="button" class="btn btn-secondary btn-add" id="add-cert">Add certification</button>
@@ -109,28 +174,34 @@
         <button type="button" class="btn btn-secondary btn-add" id="add-skill">Add skill</button>
       </section>
 
-      <section class="card" aria-labelledby="h-miss">
-        <h2 id="h-miss"><span class="num">9</span> One miss and what changed</h2>
+      <section class="card accent-9" aria-labelledby="h-miss">
+        <div class="section-head" data-where="miss">
+          <h2 id="h-miss"><span class="num" aria-hidden="true">9</span> One miss and what changed</h2>
+        </div>
         <div id="miss-fields"></div>
       </section>
 
-      <section class="card" aria-labelledby="h-next">
-        <h2 id="h-next"><span class="num">10</span> Next year</h2>
+      <section class="card accent-10" aria-labelledby="h-next">
+        <div class="section-head" data-where="nextYear">
+          <h2 id="h-next"><span class="num" aria-hidden="true">10</span> Next year</h2>
+        </div>
         <div id="next-fields"></div>
       </section>
 
-      <section class="card build" aria-label="Build your prompt">
-        <p class="meter-line">
+      <div id="errors" class="notice notice-error" role="alert" tabindex="-1" hidden></div>
+
+      <!-- On phones this bar sticks to the bottom of the screen while you fill in the form. -->
+      <section class="build-bar" aria-label="Build your prompt">
+        <div class="meter-block">
           <label for="evidence-meter" id="evidence-meter-label">Evidence</label>
           <meter id="evidence-meter" min="0" max="1" value="0" low="0.5" high="0.8" optimum="1"></meter>
           <span id="evidence-meter-text" aria-live="polite">No items yet</span>
-        </p>
+        </div>
         <button type="submit" class="btn btn-primary btn-build">Build my prompt</button>
-        <div id="errors" class="notice notice-error" role="alert" tabindex="-1" hidden></div>
       </section>
     </form>
 
-    <section id="output" class="card output" aria-labelledby="h-output" hidden>
+    <section id="output" class="card output accent-output" aria-labelledby="h-output" hidden>
       <h2 id="h-output" tabindex="-1">Your prompt</h2>
       <div id="warnings" class="notice notice-warning" hidden></div>
       <p id="stale-note" class="notice notice-info" hidden>You changed the form after building. Select “Build my prompt” again to update.</p>
@@ -156,8 +227,8 @@
   <footer class="site-footer">
     <div class="wrap">
       <p>Runs entirely in your browser. Nothing is sent or stored by this site.</p>
-      <p class="small">Helps you write; does not replace your company's process or your manager's judgement.
-        All samples are fictional.</p>
+      <p class="small">Helps you write; does not replace your company's process or your manager's judgement.</p>
+      <p class="small">* Examples use made-up people and companies.</p>
     </div>
   </footer>
 </body>

@@ -22,6 +22,7 @@ export const MIN_SECTION_WORDS = 40;
 export const MAX_SECTION_WORDS = 150;
 export const ADD_EVIDENCE_TAG = '[add evidence]';
 export const NO_INPUT = 'No input given';
+export const NO_SKIP_REASON = 'no reason given';
 const WEIGHT_TOLERANCE = 0.5; // percentage points, so 33.3 × 3 still counts as 100%
 
 // ---------- small helpers ----------
@@ -169,6 +170,19 @@ export function wordBudgets(sections) {
 
 // ---------- input normalising ----------
 
+// Skipped quarters: [{ quarter: 'Q2', reason: 'Joined mid-year' }] (a plain 'Q2' also works).
+// Returns a Map of quarter → reason, in Q1 → Q4 order.
+function skippedQuarterMap(value) {
+  const given = new Map();
+  for (const entry of Array.isArray(value) ? value : []) {
+    const quarter = text(typeof entry === 'string' ? entry : entry?.quarter).toUpperCase();
+    if (QUARTERS.includes(quarter) && !given.has(quarter)) {
+      given.set(quarter, typeof entry === 'string' ? '' : text(entry?.reason));
+    }
+  }
+  return new Map(QUARTERS.filter((q) => given.has(q)).map((q) => [q, given.get(q)]));
+}
+
 function normalise(input) {
   const source = input && typeof input === 'object' ? input : {};
   const profile = source.profile ?? {};
@@ -177,6 +191,17 @@ function normalise(input) {
   const learning = source.learning ?? {};
   const miss = source.miss ?? {};
   const nextYear = source.nextYear ?? {};
+
+  const skipped = skippedQuarterMap(source.skippedQuarters);
+  const allContributions = (Array.isArray(source.contributions) ? source.contributions : [])
+    .filter((item) => !isBlank(item, CONTRIBUTION_KEYS))
+    .map((item) => ({
+      quarter: text(item.quarter).toUpperCase(),
+      what: text(item.what),
+      result: text(item.result),
+      evidence: text(item.evidence),
+      situation: text(item.situation),
+    }));
 
   return {
     profile: {
@@ -199,15 +224,10 @@ function normalise(input) {
       tone: text(preferences.tone).toLowerCase() === 'formal' ? 'formal' : 'plain',
       length: text(preferences.length).toLowerCase() === 'short' ? 'short' : 'standard',
     },
-    contributions: (Array.isArray(source.contributions) ? source.contributions : [])
-      .filter((item) => !isBlank(item, CONTRIBUTION_KEYS))
-      .map((item) => ({
-        quarter: text(item.quarter).toUpperCase(),
-        what: text(item.what),
-        result: text(item.result),
-        evidence: text(item.evidence),
-        situation: text(item.situation),
-      })),
+    skipped,
+    // A skipped quarter's contributions are left out (and reported as a warning).
+    contributions: allContributions.filter((item) => !skipped.has(item.quarter)),
+    leftOut: allContributions.filter((item) => skipped.has(item.quarter)),
     appreciation: (Array.isArray(source.appreciation) ? source.appreciation : [])
       .filter((item) => !isBlank(item, APPRECIATION_KEYS))
       .map((item) => ({
@@ -239,6 +259,30 @@ function normalise(input) {
       aspiration: text(nextYear.aspiration),
     },
   };
+}
+
+// The profile choices the page selects for an input: track and level tiles, review period,
+// start month and sub-function. "See an example" and draft restore both use this.
+// A value that is not recognised comes back as '', so no tile is left half-selected.
+export function profileChoices(input) {
+  const { profile } = normalise(input);
+  const known = (items, id) => (items.some((item) => item.id === id) ? id : '');
+  const track = known(TRACKS, profile.track);
+  const reviewPeriod = known(REVIEW_PERIODS, profile.reviewPeriod);
+  const subFunction = track === INTERNAL_TRACK_ID ? known(SUB_FUNCTIONS, profile.subFunction) : '';
+  return {
+    track,
+    level: known(LEVELS, profile.level),
+    reviewPeriod,
+    periodStartMonth: reviewPeriod === OTHER_REVIEW_PERIOD_ID && profile.startMonth ? String(profile.startMonth) : '',
+    subFunction,
+    subFunctionOther: subFunction === OTHER_SUB_FUNCTION_ID ? profile.subFunctionOther : '',
+  };
+}
+
+// Skipped quarters for an input, in Q1 → Q4 order: [{ quarter, reason }].
+export function skippedQuarters(input) {
+  return [...normalise(input).skipped].map(([quarter, reason]) => ({ quarter, reason }));
 }
 
 // Gives every item a stable ID: Q2-C1 (contribution), Q2-A1 (appreciation),
@@ -327,7 +371,10 @@ export function validateInput(input) {
   });
 
   if (data.contributions.length < MIN_CONTRIBUTIONS_TOTAL) {
-    add('contributions', `Add at least ${MIN_CONTRIBUTIONS_TOTAL} contributions in total (you have ${data.contributions.length}).`);
+    const leftOut = data.leftOut.length > 0
+      ? ` Contributions in skipped quarters do not count; ${data.leftOut.length} ${data.leftOut.length === 1 ? 'is' : 'are'} left out.`
+      : '';
+    add('contributions', `Add at least ${MIN_CONTRIBUTIONS_TOTAL} contributions in total (you have ${data.contributions.length}).${leftOut}`);
   }
 
   return errors;
@@ -336,7 +383,8 @@ export function validateInput(input) {
 // ---------- evidence gaps ----------
 
 // Lists items (contributions and appreciation) with no evidence, and quarters with no input.
-// Returns { total, withEvidence, missing: [{ id, quarter, kind, label }], emptyQuarters }.
+// A skipped quarter is not a gap: it is listed in skippedQuarters, never in emptyQuarters.
+// Returns { total, withEvidence, missing: [{ id, quarter, kind, label }], emptyQuarters, skippedQuarters }.
 export function evidenceGaps(input) {
   const data = normalise(input);
   const { byQuarter, appreciationNoQuarter } = withIds(data);
@@ -359,11 +407,13 @@ export function evidenceGaps(input) {
     .map(({ id, quarter, kind, label }) => ({ id, quarter, kind, label }));
 
   const emptyQuarters = QUARTERS.filter((quarter) => {
+    if (data.skipped.has(quarter)) return false;
     const q = byQuarter[quarter];
     return q.contributions.length + q.appreciation.length + q.people.length === 0;
   });
+  const skipped = [...data.skipped].map(([quarter, reason]) => ({ quarter, reason }));
 
-  return { total: items.length, withEvidence: items.length - missing.length, missing, emptyQuarters };
+  return { total: items.length, withEvidence: items.length - missing.length, missing, emptyQuarters, skippedQuarters: skipped };
 }
 
 // Text for the page's evidence meter, e.g. "9 of 12 items have evidence".
@@ -424,6 +474,13 @@ export function buildPrompt(input) {
       ? `${MONTHS[data.profile.startMonth - 1]} – ${MONTHS[(data.profile.startMonth + 10) % 12]}`
       : period.label.replace(/\s*\(.*\)$/, '');
   const { budgets, warnings } = formSections(data);
+  for (const [quarter] of data.skipped) {
+    const count = data.leftOut.filter((item) => item.quarter === quarter).length;
+    if (count > 0) {
+      warnings.push(`${quarter} is skipped, so its ${count} contribution${count === 1 ? ' was' : 's were'} left out of the prompt. Turn off "Skip this quarter" to include ${count === 1 ? 'it' : 'them'}.`);
+    }
+  }
+  const skipLine = (quarter) => `${quarter}: skipped (${data.skipped.get(quarter) || NO_SKIP_REASON}).`;
   const gaps = evidenceGaps(input);
   const { byQuarter, appreciationNoQuarter, peopleWholeYear } = withIds(data);
 
@@ -465,6 +522,9 @@ export function buildPrompt(input) {
     'Impact first, active voice, no buzzwords (for example "synergy", "passionate", "rockstar").',
     'Do not repeat the same achievement across sections. Put each one where it fits best.',
     `If a section has no input, write "${NO_INPUT}". Never pad it.`,
+    ...(data.skipped.size > 0
+      ? ['A quarter marked "skipped" is not a gap: I had nothing to report for it. Do not list it in "Before you submit" and do not fill it with anything.']
+      : []),
     data.preferences.tone === 'formal'
       ? 'Tone: formal and professional, in plain English.'
       : 'Tone: plain and direct, as if I were telling my manager in person.',
@@ -495,6 +555,9 @@ export function buildPrompt(input) {
     line('   Items with no evidence yet: none in my inputs.');
   }
   line(`   Quarters with no input: ${gaps.emptyQuarters.length > 0 ? gaps.emptyQuarters.join(', ') : 'none'}.`);
+  if (data.skipped.size > 0) {
+    line(`   Skipped quarters (not gaps, do not list them): ${[...data.skipped.keys()].join(', ')}.`);
+  }
   line();
 
   line('## My inputs, by quarter (Q1 → Q4)');
@@ -503,7 +566,8 @@ export function buildPrompt(input) {
     const q = byQuarter[quarter];
     line();
     line(`### ${quarter} (${months[quarter]})`);
-    if (q.contributions.length + q.appreciation.length + q.people.length === 0) {
+    if (data.skipped.has(quarter)) line(skipLine(quarter));
+    else if (q.contributions.length + q.appreciation.length + q.people.length === 0) {
       line(`${NO_INPUT}.`);
       return;
     }

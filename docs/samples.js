@@ -1,4 +1,4 @@
-// Fictional sample answers for the "Load sample (fictional)" button, one per track.
+// Fictional sample answers for the "See an example" button, one per track.
 // Every person, company and client here is made up. Some items deliberately have no
 // evidence, so the evidence meter and the "Before you submit" list have something to show.
 
@@ -61,6 +61,7 @@ const SAMPLES = {
     contributions: [
       { quarter: 'Q1', what: 'Delivered the stock system upgrade for Marlowe Home Stores on time and on budget.', result: 'Went live on the planned date; 2% under budget.', evidence: 'Go-live email, 20 Jun; budget report', situation: '' },
       { quarter: 'Q2', what: 'Reduced client escalations by holding a weekly risk call with the client.', result: 'Escalations fell from 5 to 1 per quarter.', evidence: 'Escalation log, Q1 vs Q2', situation: '' },
+      { quarter: 'Q2', what: "Started fortnightly demos with the client's product team.", result: 'Change requests agreed in 3 days instead of 2 weeks.', evidence: 'Demo calendar; change log, September', situation: 'Change requests sat unapproved for weeks.' },
       { quarter: 'Q3', what: 'Improved project margin by rebalancing the team mix.', result: 'Margin rose from 18% to 23%.', evidence: '', situation: 'Margin had fallen below the target of 20%.' },
       { quarter: 'Q4', what: 'Grew 2 senior engineers into team leads.', result: 'Both now lead teams of 6.', evidence: 'Promotion records, January', situation: '' },
     ],
