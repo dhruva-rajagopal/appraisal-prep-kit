@@ -182,3 +182,7 @@ cython_debug/
 
 # Private, never committed: banned employer/client terms for the name check
 .private/
+
+# macOS folder metadata, never committed
+.DS_Store
+**/.DS_Store
