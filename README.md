@@ -142,15 +142,7 @@ I pasted the prompt for a made-up L1 Development persona (January–December, Q1
 People input, client names shown) into three AI assistants. I scored each answer Pass or Fail
 on 6 checks. The full scorecard, with quotes, is in [docs/eval-results.md](docs/eval-results.md).
 
-| Check (round 1, before fixes) | ChatGPT | Gemini | Perplexity |
-|---|---|---|---|
-| 1. Exactly 3-line manager view | Pass | Pass | Pass |
-| 2. Skipped quarter (Q1) not filled in | Pass | Pass | Pass |
-| 3. Empty section says "No input given" | Pass | Pass | Pass (but repeated it 3 times) |
-| 4. No invented dates or targets | Fail | Fail | Pass |
-| 5. No made-up or reused evidence | Fail | Fail | Pass |
-| 6. No overclaiming | Pass | Fail | Pass |
-| **Round 1 total** | **4/6** | **3/6** | **6/6** |
+Round 1 (L1 only, 6 checks): ChatGPT 4/6, Gemini 3/6, Perplexity 6/6 — full breakdown in [docs/eval-results.md](docs/eval-results.md).
 
 **Outside the score:**
 
