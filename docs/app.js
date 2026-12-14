@@ -1275,8 +1275,25 @@ function buildTicker() {
   $('#ticker-list').addEventListener('click', (event) => {
     if (event.target.closest('[data-demo]')) openDemo();
   });
-  $('#demo-close').addEventListener('click', () => $('#demo-dialog').close());
-  $('#demo-dialog').addEventListener('close', () => $('#demo-video').pause());
+  const dialog = $('#demo-dialog');
+  $('#demo-close').addEventListener('click', () => dialog.close());
+  // Clicking the backdrop (outside the dialog box) closes it. Esc closes it natively.
+  dialog.addEventListener('click', (event) => {
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+    if (!inside) dialog.close();
+  });
+  dialog.addEventListener('close', resetDemo);
+}
+
+// Pause and rewind, and show the poster again, however the dialog was closed (✕, Esc, outside).
+function resetDemo() {
+  const video = $('#demo-video');
+  video.pause();
+  if (!video.getAttribute('src')) return;
+  video.currentTime = 0;
+  video.load();
 }
 
 function toggleTicker() {
@@ -1289,7 +1306,10 @@ function toggleTicker() {
 function openDemo() {
   if (!DEMO_VIDEO.available) return;
   const video = $('#demo-video');
-  if (!video.getAttribute('src')) video.src = DEMO_VIDEO.src;
+  if (!video.getAttribute('src')) {
+    if (DEMO_VIDEO.poster) video.poster = DEMO_VIDEO.poster;
+    video.src = DEMO_VIDEO.src;
+  }
   $('#demo-dialog').showModal();
 }
 

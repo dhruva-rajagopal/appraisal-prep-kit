@@ -253,13 +253,16 @@
     </div>
   </footer>
 
-  <!-- The demo video opens here, only once DEMO_VIDEO.available is true in content.js. -->
-  <dialog class="demo-dialog" id="demo-dialog" aria-labelledby="demo-title">
+  <!-- The demo video opens here, only once DEMO_VIDEO.available is true in content.js.
+       No autoplay: the user presses play. The video and its poster load only when the dialog
+       opens. Captions are burnt into the video; the voice-over is described in #demo-desc. -->
+  <dialog class="demo-dialog" id="demo-dialog" aria-labelledby="demo-title" aria-describedby="demo-desc">
     <div class="demo-head">
-      <h2 id="demo-title">20-second demo</h2>
-      <button type="button" class="btn btn-secondary" id="demo-close">Close</button>
+      <h2 id="demo-title">30-second demo</h2>
+      <button type="button" class="demo-close" id="demo-close" aria-label="Close demo"><span aria-hidden="true">✕</span></button>
     </div>
-    <video id="demo-video" controls preload="none" playsinline></video>
+    <p class="visually-hidden" id="demo-desc">A 27-second walkthrough: pick your track and level, add your work quarter by quarter with proof, copy the prompt into any AI, and get a 3-line manager view where missing proof is flagged.</p>
+    <video id="demo-video" controls preload="none" playsinline aria-describedby="demo-desc"></video>
   </dialog>
 </body>
 </html>

@@ -317,7 +317,8 @@ export function onDeviceVoice(voices, lang = 'en') {
 // Set available to true when docs/media/demo.mp4 is added; a test checks the two agree.
 export const DEMO_VIDEO = {
   src: 'media/demo.mp4',
-  available: false,
+  poster: 'media/demo-poster.jpg', // a frame at 4.6 s, so the player is not black before play
+  available: true,
 };
 
 // Ticker items, in order. The item with action 'demo' is a button that opens the demo video.
@@ -328,7 +329,7 @@ export const TICKER_ITEMS = [
   { text: 'Tested on 12 roles across 3 AIs' },
   { text: 'Flags missing proof instead of inventing it' },
   { text: "Paste into your company's appraisal system or send it to your manager" },
-  { text: '▶ Watch the 20-second demo', action: 'demo' },
+  { text: '▶ Watch the 30-second demo', action: 'demo' },
 ];
 
 // The ticker items as the page shows them: the demo button is hidden while there is no video.

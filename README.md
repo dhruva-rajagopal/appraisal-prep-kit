@@ -7,6 +7,8 @@ ready-to-paste prompt for whichever AI assistant you already use.**
 
 [![The page: "Year in Proof" title, a track picker with "See an example", and four steps: Collect, Fill, Build, Paste](docs/images/screenshot-hero.png)](https://dhruva-rajagopal.github.io/appraisal-prep-kit/)
 
+**[▶ 30-second demo](https://dhruva-rajagopal.github.io/appraisal-prep-kit/)**: open the live page and press "Watch the 30-second demo" in the band at the top.
+
 ## The problem
 
 I'm a delivery manager, and I review 140+ appraisals a year.

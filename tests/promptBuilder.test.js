@@ -1467,7 +1467,7 @@ describe('Hero: highlights ticker, demo button and creator line', () => {
       'Tested on 12 roles across 3 AIs',
       'Flags missing proof instead of inventing it',
       "Paste into your company's appraisal system or send it to your manager",
-      '▶ Watch the 20-second demo',
+      '▶ Watch the 30-second demo',
     ]);
     assert.equal(TICKER_ITEMS.at(-1).action, 'demo', 'the last item is the demo button');
     const html = read('docs/index.html');
@@ -1527,5 +1527,50 @@ describe('Hero: highlights ticker, demo button and creator line', () => {
     assert.ok(readme.includes(CREATOR), 'README creator line');
     for (const [name, url] of Object.entries(LINKS)) assert.ok(readme.includes(`[${name}](${url})`), `README ${name} link`);
     assert.ok(html.includes('<p>Runs entirely in your browser. Nothing is sent or stored by this site.</p>'), 'the privacy footer stays');
+  });
+});
+
+describe('Demo video', () => {
+  const read = (file) => readFileSync(path.join(ROOT, file), 'utf8');
+
+  test('the video and its poster exist, and the ticker shows the demo button', () => {
+    assert.equal(DEMO_VIDEO.available, true);
+    for (const file of [DEMO_VIDEO.src, DEMO_VIDEO.poster]) {
+      assert.ok(existsSync(path.join(ROOT, 'docs', file)), `docs/${file} is missing`);
+    }
+    assert.equal(DEMO_VIDEO.poster, 'media/demo-poster.jpg');
+    const demo = tickerItems().find((item) => item.action === 'demo');
+    assert.equal(demo.text, '▶ Watch the 30-second demo');
+    assert.equal(demo.hidden, false);
+  });
+
+  test('the player: normal controls, plays inline, no autoplay, described for screen readers', () => {
+    const html = read('docs/index.html');
+    const video = html.match(/<video [^>]*>/)?.[0] ?? '';
+    for (const attr of ['controls', 'playsinline', 'preload="none"', 'aria-describedby="demo-desc"']) {
+      assert.ok(video.includes(attr), `video is missing ${attr}`);
+    }
+    assert.ok(!/autoplay/i.test(video), 'the video must not autoplay');
+    assert.ok(!/\bsrc=|poster=/.test(video), 'the video and poster load only when the dialog opens');
+    assert.ok(html.includes('<p class="visually-hidden" id="demo-desc">A 27-second walkthrough: pick your track and level, add your work quarter by quarter with proof, copy the prompt into any AI, and get a 3-line manager view where missing proof is flagged.</p>'));
+    assert.match(html, /<dialog [^>]*aria-describedby="demo-desc"/);
+    assert.match(html, /<button type="button" class="demo-close" id="demo-close" aria-label="Close demo">/, 'a labelled ✕ button');
+    const code = read('docs/app.js').replace(/^\s*\/\/.*$/gm, ''); // ignore comments
+    assert.ok(!/\.autoplay\b|autoplay:|\.play\(\)/.test(code), 'nothing in app.js starts playback');
+    assert.match(html, /media-src 'self'/);
+  });
+
+  test('closing the dialog (✕, Esc or outside) pauses and resets the video', () => {
+    const app = read('docs/app.js');
+    assert.match(app, /dialog\.addEventListener\('close', resetDemo\)/, 'every way of closing fires "close"');
+    const reset = app.slice(app.indexOf('function resetDemo()'), app.indexOf('\n}\n', app.indexOf('function resetDemo()')));
+    for (const step of ['video.pause();', 'video.currentTime = 0;', 'video.load();']) assert.ok(reset.includes(step), `resetDemo: ${step}`);
+    assert.match(app, /if \(!inside\) dialog\.close\(\);/, 'a click outside the dialog box closes it');
+    assert.match(app, /video\.poster = DEMO_VIDEO\.poster;/, 'the poster is set when the dialog opens');
+  });
+
+  test('CLAUDE.md and the README mention the demo', () => {
+    assert.match(read('CLAUDE.md'), /- Demo video \(docs\/media\/demo\.mp4/);
+    assert.ok(read('README.md').includes('**[▶ 30-second demo](https://dhruva-rajagopal.github.io/appraisal-prep-kit/)**'));
   });
 });
