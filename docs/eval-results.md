@@ -86,7 +86,30 @@ For comparison, round 1 (L1 only, 6 checks): ChatGPT 4/6, Gemini 3/6, Perplexity
 | D | "Every input must appear in the sections…; never drop it, especially certifications and the miss. The Top 5 list may leave things out." | `D. nothing is dropped…` |
 | E | The "Skipped quarters (not gaps, do not list them)" line is gone from the pre-filled "Before you submit" block, because the AI kept echoing it. The rule that skipped quarters aren't gaps stays | `E. no "Skipped quarters" line…` |
 
-## Round 3
+## Round 3 (re-check after fixes A–E)
+
+**What was tested:** a targeted re-check, not a full round. Two Development personas were run
+again to confirm that fixes A–E work. Each persona was chosen for the fixes it exercises, and was
+scored the same way as round 2. "Not run" means that AI wasn't tested on that persona.
+
+| Re-check | ChatGPT | Gemini | Perplexity |
+|---|---|---|---|
+| L3 Lead (fixes A, B, D) | 10/10 | 10/10 | 10/10 |
+| L2 Senior (fixes A, C) | not run | 9/9 (was 7/9) | not run |
+
+**What the re-check showed:**
+
+- **Fix D:** the certification and the miss now appear in every answer.
+- **Fix A:** no evidence tags on goals, skills or the miss. That includes Gemini, which failed
+  this in all 4 round-2 tests.
+- **Fix C:** Gemini no longer claims the Situation was solved.
+
+**Not scored, but found:**
+
+- Gemini adds `[add target]` to goals that are already measurable.
+- Certifications land in the closest section when the form has no Learning section.
+
+## Architecture track
 
 **Pending.** Not run yet. No results are recorded here until it is.
 
