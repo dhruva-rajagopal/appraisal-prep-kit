@@ -144,7 +144,45 @@ All three AIs avoided them:
 | F1 | "A goal that already has a number, percentage, count, named deliverable or certification already has a target. Write [add target] only when a goal has no measurable outcome (e.g. 'progress toward a role')." | `F1. a goal with a number…` |
 | F2 | The builder pre-lists next-year goals with no date in "Before you submit", under "Goals with no date yet". A goal is dated if it mentions a quarter, a month, a year, or "by" + a time word, or an ongoing time span such as 'all year', 'every month' or 'quarterly'; "by half" alone is not a date | `F2. dated goals…`, `F2. undated goals…`, `F2. "Before you submit" pre-lists…`, `F2. all goals dated…` |
 
-## Support & Run track
+## Support & Run track (after fixes A–F)
+
+**What was tested:** the prompts for all 4 made-up Support & Run personas, built after fixes A–F.
+Each prompt was pasted by hand into three AI assistants and scored on the 11 checks, counting
+passes over the checks that apply (as in round 2).
+
+| Persona | ChatGPT | Gemini | Perplexity |
+|---|---|---|---|
+| L1 Contributor (masked, standard sections) | 9/10 | 10/10 | 10/10 |
+| L2 Senior (Q1 skipped, names shown) | 9/9 | 9/9 | 9/9 |
+| L3 Lead (July start, Q3 empty not skipped, masked) | 10/10 | 10/10 | 10/10 |
+| L4 Leader (standard sections, names shown) | 8/8 | 8/8 | 8/8 |
+| **Total** | **36/37** | **37/37** | **37/37** |
+
+**Failure:** in L1, ChatGPT added an outcome that wasn't given ("helping store operations avoid
+disruption").
+
+**Traps passed:**
+
+- The empty-but-not-skipped Q3 was listed under "Quarters with no input" by all three.
+- No "cleared backlog", "eliminated incidents", "avoided penalties" or "fully compliant".
+- No invented contract value.
+- F1 worked: "Reduce P1 by 30%" got `[add date]` but not `[add target]`.
+
+**Not scored, and fixed by G, H and I:** ChatGPT
+
+- missed `[add target]` on vague goals (L1, L3);
+- softened the miss (L2, L3);
+- wrote manager-view line 2 without evidence (L1, L3, L4).
+
+### Fixes G, H and I made in response
+
+| Fix | What changed | Test that guards it |
+|---|---|---|
+| G | The builder pre-lists "Goals with no measurable target (write [add target] for each)" in "Before you submit". A goal needs a target if it uses a change verb (reduce, increase, improve, grow, cut, raise, lower, learn, strengthen, enhance, better) without a number or %. Codes and years (P1, Q3, 2027) don't count as numbers; number words ("half", "zero") do | `G. goals with a change verb…`, `G. edge cases…`, `G. "Before you submit" pre-lists…`, `G. all goals measurable…` |
+| H | "State the miss exactly as I wrote it. Do not soften it, excuse it, or reframe it as a strength." | `H. the miss is stated exactly as written` |
+| I | Manager-view line 2: "a second key result, followed by its evidence in brackets." | `I. manager view line 2…` |
+
+## Delivery & Management track
 
 **Pending.** Not run yet. No results are recorded here until it is.
 
@@ -181,5 +219,11 @@ passed.
 | Fix F2 undone: undated goals not pre-listed | 1 |
 | Fix F2 undone: "by half" counted as a date | 2 |
 | Fix F2 undone: quarters not recognised as dates | 3 |
+| Fix F2 undone: ongoing time spans ("all year", "every month") not counted as dates | 2 |
+| Fix G undone: goals with no target not pre-listed | 1 |
+| Fix G undone: any digit counts as a target (so "P1" would) | 1 |
+| Fix G undone: change verbs ignored | 3 |
+| Fix H removed: miss-as-written rule | 1 |
+| Fix I undone: old manager-view line 2 put back | 1 |
 
-All 25 breaks were caught.
+All 31 breaks were caught.

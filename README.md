@@ -118,7 +118,7 @@ quarter isn't counted as a gap.
 
 ## Testing
 
-**146 automated tests pass** (`npm test`, Node's built-in test runner, no dependencies). They check:
+**152 automated tests pass** (`npm test`, Node's built-in test runner, no dependencies). They check:
 
 - **6 fictional personas** covering all 4 levels and all 5 tracks (two of them in Internal
   Functions). Each gets the right level emphasis and track metrics.
@@ -132,7 +132,7 @@ quarter isn't counted as a gap.
   in any file.
 - The **full prompt stays under 12,000 characters**.
 
-**Deliberate breaks.** I broke the code on purpose 25 times: for example removing the
+**Deliberate breaks.** I broke the code on purpose 31 times: for example removing the
 no-invent rule, reversing the quarter order and undoing each prompt fix. Every break made at
 least one test fail.
 
@@ -202,7 +202,19 @@ described a masked client as "food retail" instead of "food".
 **Fix F in response:** F1, a goal with a number, count, deliverable or certification already has
 a target. F2, the prompt pre-lists goals with no date in "Before you submit".
 
-**Support & Run track: pending.**
+#### Support & Run track (after fixes A–F)
+
+| Persona | ChatGPT | Gemini | Perplexity |
+|---|---|---|---|
+| L1 Contributor (masked, standard sections) | 9/10 | 10/10 | 10/10 |
+| L2 Senior (Q1 skipped, names shown) | 9/9 | 9/9 | 9/9 |
+| L3 Lead (July start, Q3 empty not skipped, masked) | 10/10 | 10/10 | 10/10 |
+| L4 Leader (standard sections, names shown) | 8/8 | 8/8 | 8/8 |
+| **Total** | **36/37** | **37/37** | **37/37** |
+
+Failure, traps passed and fixes G–I are in [docs/eval-results.md](docs/eval-results.md).
+
+**Delivery & Management track: pending.**
 
 ## Cost
 

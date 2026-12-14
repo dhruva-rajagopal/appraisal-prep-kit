@@ -143,6 +143,8 @@ you paste into AI tools.
     'eliminated'). Do not calculate new figures such as percentages; quote the user's.
   - The Situation is background only. Never claim it was solved, removed or ended unless the
     user's Result says so.
+  - State the miss exactly as the user wrote it. Do not soften it, excuse it, or reframe it as
+    a strength.
   - Mask client names when the user chose No.
   - Impact first, active voice, no buzzwords (for example "synergy", "passionate", "rockstar").
   - Do not repeat the same achievement across sections. Use each input ID in one section
@@ -156,7 +158,7 @@ you paste into AI tools.
     skipped quarters.
 - Output format:
   1. **30-second manager view:** exactly 3 lines: who I am and my biggest result; a second
-     key result with proof; what I will do next year.
+     key result, followed by its evidence in brackets; what I will do next year.
   2. **Section by section** in the user's form order, with the bullet limit above. Each bullet
      ends with `(Evidence: …)`, except goal, skill and miss bullets. Word budget per section is proportional to its weightage:
      base = 300 words × weight; minimum 40 words, maximum 150 words.
@@ -169,7 +171,10 @@ you paste into AI tools.
      item's full text; never cut it with "…". The builder pre-lists next-year goals with no date
      under "Goals with no date yet". A goal is dated if it mentions a quarter (Q1–Q4), a month,
      a year, or "by" followed by a time word ("by year-end"), or an ongoing time span such as 'all year', 'every month' or 'quarterly';
-     "by half" alone is not a date.
+     "by half" alone is not a date. It also pre-lists "Goals with no measurable target (write
+     [add target] for each)": a goal needs a target if it uses a change verb (reduce, increase,
+     improve, grow, cut, raise, lower, learn, strengthen, enhance, better) without a number
+     or %.
 - After the parts: "Output only the 5 parts above. No introduction, closing advice or offers
   to help." (the count matches the parts actually asked for).
 

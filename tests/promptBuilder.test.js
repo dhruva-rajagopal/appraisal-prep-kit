@@ -22,6 +22,7 @@ import {
   profileChoices,
   skippedQuarters,
   goalHasDate,
+  goalNeedsTarget,
 } from '../docs/promptBuilder.js';
 import {
   LEVELS, TRACKS, SUB_FUNCTIONS, STANDARD_SECTIONS, RECALL_GUIDE, FIELDS, WHERE_TO_FIND,
@@ -1359,5 +1360,86 @@ describe('Fix F2: ongoing time spans count as dated', () => {
     const goalsBlock = between(build(input).prompt, 'Goals with no date yet', 'Quarters with no input');
     assert.ok(goalsBlock.includes('   - Improve payroll accuracy\n'));
     assert.ok(!goalsBlock.includes('Keep '), goalsBlock);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Fixes G, H and I, from Support & Run testing.
+
+describe('Fixes G, H, I from Support & Run testing', () => {
+  const MUST_FLAG = ['Reduce escalations further', 'Learn Kubernetes basics', 'Improve payroll accuracy'];
+  const MUST_NOT_FLAG = [
+    'Reduce P1 incidents by 30%',
+    'Grow the team from 9 to 14',
+    'Keep SLA above 97% every month',
+    'Publish event-driven design standards',
+    'Earn TOGAF Foundation',
+    'Present at one architecture review board',
+    'Roll out AI code review to all repositories',
+  ];
+
+  test('G. goals with a change verb and no number need a target', () => {
+    for (const goal of MUST_FLAG) assert.equal(goalNeedsTarget(goal), true, goal);
+    for (const goal of MUST_NOT_FLAG) assert.equal(goalNeedsTarget(goal), false, goal);
+  });
+
+  test('G. edge cases: codes and years are not numbers; number words are', () => {
+    for (const goal of [
+      'Reduce P1 incidents further', // "1" in P1 is a code, not a target
+      'Improve release quality by Q3', // a date, not a target
+      'Cut costs in 2027', // a year, not a target
+      'Strengthen the on-call rota',
+      'Enhance the onboarding guide',
+      'Better our handover notes',
+      'Lower the noise from alerts',
+      'Increasing automation across the team', // other verb forms count
+    ]) {
+      assert.equal(goalNeedsTarget(goal), true, goal);
+    }
+    for (const goal of [
+      'Cut cloud spend by half',
+      'Reduce open audit findings to zero',
+      'Double the number of self-service fixes',
+      'Raise CSAT from 7.8 to 8.5',
+      'Cutover to the new platform', // "cutover" is not the verb "cut"
+      '',
+    ]) {
+      assert.equal(goalNeedsTarget(goal), false, goal);
+    }
+  });
+
+  test('G. "Before you submit" pre-lists goals with no measurable target, in full', () => {
+    const input = clone(persona('1').input);
+    input.nextYear.goals = [...MUST_FLAG, ...MUST_NOT_FLAG];
+    assert.deepEqual(evidenceGaps(input).untargetedGoals, MUST_FLAG);
+    const { prompt } = build(input);
+    const block = between(prompt, 'Goals with no measurable target', 'Quarters with no input');
+    assert.ok(block.startsWith('Goals with no measurable target (write [add target] for each):'));
+    for (const goal of MUST_FLAG) assert.ok(block.includes(`   - ${goal}\n`), goal);
+    for (const goal of MUST_NOT_FLAG) assert.ok(!block.includes(goal), goal);
+    // Goals still never count as evidence items (fix A).
+    assert.equal(evidenceGaps(input).total, evidenceGaps(persona('1').input).total);
+  });
+
+  test('G. all goals measurable says "none"; no goals at all adds no target line', () => {
+    const input = clone(persona('1').input);
+    input.nextYear.goals = ['Reduce P1 incidents by 30%'];
+    assert.ok(build(input).prompt.includes('   Goals with no measurable target: none in my inputs.'));
+    input.nextYear.goals = [];
+    assert.ok(!build(input).prompt.includes('Goals with no measurable target'));
+  });
+
+  test('H. the miss is stated exactly as written', () => {
+    for (const p of personas) {
+      assert.ok(build(p.input).prompt.includes('State the miss exactly as I wrote it. Do not soften it, excuse it, or reframe it as a strength.'), p.id);
+    }
+  });
+
+  test('I. manager view line 2 is a second key result followed by its evidence in brackets', () => {
+    for (const p of personas) {
+      const view = between(build(p.input).prompt, '**30-second manager view:**', '2. **Section by section**');
+      assert.ok(view.includes('Line 2: a second key result, followed by its evidence in brackets.'), p.id);
+      assert.ok(!view.includes('with its proof'), p.id);
+    }
   });
 });

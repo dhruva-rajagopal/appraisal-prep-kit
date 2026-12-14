@@ -401,14 +401,32 @@ export function goalHasDate(goal) {
   return [QUARTER_WORD, MONTH_WORD, MAY_MONTH, YEAR_WORD, BY_TIME_WORD, ONGOING_SPAN].some((pattern) => pattern.test(value));
 }
 
+// ---------- goal targets ----------
+
+// A goal needs a target when it uses a change verb (reduce, increase, improve, grow, cut, raise,
+// lower, learn, strengthen, enhance, better) without a number or a percentage.
+// Counts as a number: a digit that is not part of a code or a date (P1, Q3, FY27 and 2027 do
+// not count), or a number word such as "half", "double" or "zero".
+// Goals without a change verb ("Publish the design standards", "Earn TOGAF Foundation") are
+// named deliverables, which already have a target.
+const CHANGE_VERB = /\b(?:reduc\w*|increas\w*|improv\w*|grow\w*|grew|cut|cuts|cutting|rais\w*|lower\w*|learn\w*|strengthen\w*|enhanc\w*|better\w*)\b/i;
+const NUMBER_DIGIT = /(?<![A-Za-z\d])(?!(?:19|20)\d{2}(?!\d))\d/;
+const NUMBER_WORD = /\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|half|double|triple|third|tenfold|twofold)\b/i;
+
+export function goalNeedsTarget(goal) {
+  const value = text(goal);
+  return CHANGE_VERB.test(value) && !NUMBER_DIGIT.test(value) && !NUMBER_WORD.test(value);
+}
+
 // ---------- evidence gaps ----------
 
 // Lists items (contributions, appreciation, people and certifications) with no evidence, and
 // quarters with no input. Labels are the item's full text, never shortened. Next-year goals,
 // skills and the miss never take evidence, so they are never listed here. Next-year goals with
-// no date are listed separately, in undatedGoals.
+// no date are listed separately, in undatedGoals, and goals with no measurable target in
+// untargetedGoals.
 // A skipped quarter is not a gap: it is listed in skippedQuarters, never in emptyQuarters.
-// Returns { total, withEvidence, missing: [{ id, quarter, kind, label }], emptyQuarters, skippedQuarters, undatedGoals }.
+// Returns { total, withEvidence, missing: [{ id, quarter, kind, label }], emptyQuarters, skippedQuarters, undatedGoals, untargetedGoals }.
 export function evidenceGaps(input) {
   const data = normalise(input);
   const { byQuarter, appreciationNoQuarter, peopleWholeYear, certifications } = withIds(data);
@@ -447,8 +465,9 @@ export function evidenceGaps(input) {
   const skipped = [...data.skipped].map(([quarter, reason]) => ({ quarter, reason }));
 
   const undatedGoals = data.nextYear.goals.filter((goal) => !goalHasDate(goal));
+  const untargetedGoals = data.nextYear.goals.filter(goalNeedsTarget);
 
-  return { total: items.length, withEvidence: items.length - missing.length, missing, emptyQuarters, skippedQuarters: skipped, undatedGoals };
+  return { total: items.length, withEvidence: items.length - missing.length, missing, emptyQuarters, skippedQuarters: skipped, undatedGoals, untargetedGoals };
 }
 
 // Text for the page's evidence meter, e.g. "9 of 12 items have evidence".
@@ -557,6 +576,7 @@ export function buildPrompt(input) {
     "Use evidence only exactly as I wrote it for that item. Never reuse one item's evidence for another, and never invent a generic label such as 'Certification'.",
     "Keep each result exactly as strong as I stated it (e.g. 'fell' must not become 'eliminated'). Do not calculate new figures such as percentages; quote mine.",
     'The Situation is background only. Never claim it was solved, removed or ended unless my Result says so.',
+    'State the miss exactly as I wrote it. Do not soften it, excuse it, or reframe it as a strength.',
   ];
   if (!data.preferences.mentionClientNames) {
     rules.push('Mask client names: do not name any client. Replace every client name with a neutral description, such as "a European retail client".');
@@ -586,7 +606,7 @@ export function buildPrompt(input) {
   line('## Output format');
   partLine('**30-second manager view:** exactly 3 lines.');
   line('   Line 1: who I am and my biggest result.');
-  line('   Line 2: a second key result, with its proof.');
+  line('   Line 2: a second key result, followed by its evidence in brackets.');
   line('   Line 3: what I will do next year.');
   partLine(`**Section by section**, in my form's order below, up to ${maxBullets} bullets each (fewer when inputs are thin). Each bullet ends with (Evidence: …), or (Evidence: ${ADD_EVIDENCE_TAG}) if I gave none; goal, skill and miss bullets take no evidence tag. Word budget per section:`);
   budgets.sections.forEach((section) =>
@@ -611,6 +631,12 @@ export function buildPrompt(input) {
     gaps.undatedGoals.forEach((goal) => line(`   - ${goal}`));
   } else if (data.nextYear.goals.length > 0) {
     line('   Goals with no date yet: none in my inputs.');
+  }
+  if (gaps.untargetedGoals.length > 0) {
+    line(`   Goals with no measurable target (write ${ADD_TARGET_TAG} for each):`);
+    gaps.untargetedGoals.forEach((goal) => line(`   - ${goal}`));
+  } else if (data.nextYear.goals.length > 0) {
+    line('   Goals with no measurable target: none in my inputs.');
   }
   line(`   Quarters with no input: ${gaps.emptyQuarters.length > 0 ? gaps.emptyQuarters.join(', ') : 'none'}.`);
   line();
