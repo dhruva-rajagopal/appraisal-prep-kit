@@ -189,6 +189,9 @@ you paste into AI tools.
 
 ## Page features
 - "Build my prompt" → shows the prompt with **Copy** and **Download .txt** buttons.
+- "Before you submit" list under the prompt output (below the AI links): checks to do on the AI's
+  draft, such as "Check that every contribution you entered appears in the draft." The text lives
+  in content.js (BEFORE_YOU_SUBMIT).
 - Links that open ChatGPT, Claude, Gemini and Copilot in a new tab (the user pastes the prompt).
 - Evidence meter: "9 of 12 items have evidence".
 - "See an example" for each track; its footnote "* Examples use made-up people and companies."

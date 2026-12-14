@@ -23,6 +23,7 @@ import {
   DEMO_VIDEO,
   TICKER_ITEMS,
   VOICE_TIP,
+  BEFORE_YOU_SUBMIT,
 } from './content.js';
 import {
   buildPrompt,
@@ -1298,6 +1299,11 @@ function resetDemo() {
   video.load();
 }
 
+// Checks to do on the AI's draft, listed under the prompt output.
+function buildBeforeSubmit() {
+  $('#before-submit-list').replaceChildren(...BEFORE_YOU_SUBMIT.map((text) => el('li', { text })));
+}
+
 // ---------- voice tip (touch screens only) ----------
 
 // Keeps one VOICE_TIP line under the first visible text box of each form section. Rows can be
@@ -1382,6 +1388,7 @@ function init() {
   buildTicker();
   initDemo();
   initCreatorCard();
+  buildBeforeSubmit();
 
   form.addEventListener('input', onFormChange);
   form.addEventListener('change', onFormChange);

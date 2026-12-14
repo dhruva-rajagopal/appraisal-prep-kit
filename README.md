@@ -120,7 +120,7 @@ quarter isn't counted as a gap.
 
 ## Testing
 
-**184 automated tests pass** (`npm test`, Node's built-in test runner, no dependencies). They check:
+**188 automated tests pass** (`npm test`, Node's built-in test runner, no dependencies). They check:
 
 - **6 fictional personas** covering all 4 levels and all 5 tracks (two of them in Internal
   Functions). Each gets the right level emphasis and track metrics.
@@ -195,7 +195,9 @@ Failures, fixes A–E, scoring rules and notes for rounds 2 and 3 are in [docs/e
 | Delivery & Management | 36/37 | 37/37 | 37/37 |
 | Internal Functions | 34/36 | 36/36 | 36/36 |
 
-After fixes A–E: 437 of 441 checks passed (99%) across 16 roles and 3 AIs. Full tables, traps and failures in [docs/eval-results.md](docs/eval-results.md).
+After fixes A–E: 437 of 441 checks passed (99%) across 16 roles and 3 AIs. Final re-check after fixes J–K: ChatGPT 29/29. Full tables, traps and failures in [docs/eval-results.md](docs/eval-results.md).
+
+**Known limitation:** Occasionally an AI leaves one contribution out of the sections (it still appears in the 3-line view or top 5). Seen 3 times in about 75 answers. Before you submit, check every contribution appears in your draft.
 
 ## Cost
 

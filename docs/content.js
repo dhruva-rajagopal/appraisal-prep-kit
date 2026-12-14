@@ -338,6 +338,13 @@ export const TICKER_ITEMS = [
   { text: "Paste into your company's appraisal system or send it to your manager" },
 ];
 
+// ---------- Before you submit (shown under the prompt output) ----------
+
+// Checks for the person to do on the AI's draft before submitting it.
+export const BEFORE_YOU_SUBMIT = [
+  'Check that every contribution you entered appears in the draft.',
+];
+
 // ---------- Voice tip (touch screens only) ----------
 
 // Shown under the first text box of each form section, on touch screens only (the CSS shows it

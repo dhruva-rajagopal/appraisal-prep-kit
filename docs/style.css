@@ -878,6 +878,8 @@ meter { width: 10rem; height: 1rem; }
   font-weight: 700; text-decoration: none;
 }
 .ai-links a:hover { background: var(--accent-soft); }
+.before-submit { margin: 0; padding-left: 1.25rem; }
+.before-submit li { margin: 0.3rem 0; }
 
 /* ---------- Footer ---------- */
 

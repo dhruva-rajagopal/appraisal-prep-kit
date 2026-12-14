@@ -239,6 +239,19 @@ line 2 and the top 5).
 | J | "Don't add words that judge the outcome (smooth, seamless, successful, successfully, significant, major) unless I used them." | `J. no outcome-judging words…` |
 | K | Manager-view line 2: "one second key result only (not two joined together), followed by only that result's evidence in brackets." | `K. manager view line 2 is one result only…` |
 
+### Final re-check (after fixes J and K), ChatGPT
+
+| Persona | Before | After |
+|---|---|---|
+| dm-L1 | 10/11 ("smooth go-live") | 11/11 |
+| int-L2 | 9/10 (line 2 merged two results and borrowed evidence) | 10/10 |
+| int-L3 | 7/8 ("Successfully moved payroll") | 8/8 |
+| **Total** | **26/29** | **29/29** |
+
+Gemini and Perplexity passed all three again. Every failure that was re-checked is now fixed.
+The Support & Run L1 miss ('avoid disruption') is the same kind of slip fix J addresses, but it
+was not re-run.
+
 ## Overall
 
 **Tracks tested after fixes A–E** (Architecture, Support & Run, Delivery & Management, Internal
@@ -257,6 +270,11 @@ The 4 misses were all ChatGPT:
 
 - three added words that judge the outcome ("avoid disruption", "smooth", "successfully"; fix J);
 - one merged two results in manager-view line 2 (fix K).
+
+## Known limitation
+
+Occasionally an AI leaves one contribution out of the sections (it still appears in the 3-line view or top 5).
+Seen 3 times in about 75 answers. Before you submit, check every contribution appears in your draft.
 
 ## Deliberate-break testing
 

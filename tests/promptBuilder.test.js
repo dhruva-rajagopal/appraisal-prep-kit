@@ -27,7 +27,7 @@ import {
 import {
   LEVELS, TRACKS, SUB_FUNCTIONS, STANDARD_SECTIONS, RECALL_GUIDE, FIELDS, WHERE_TO_FIND,
   exampleFor, recallGuideLines, onDeviceVoice, TICKER_ITEMS, DEMO_VIDEO, VOICE_TIP,
-  NO_CONTRIBUTIONS_ERROR, FEW_CONTRIBUTIONS_NOTE,
+  NO_CONTRIBUTIONS_ERROR, FEW_CONTRIBUTIONS_NOTE, BEFORE_YOU_SUBMIT,
 } from '../docs/content.js';
 import { sampleFor, SAMPLE_TRACK_IDS } from '../docs/samples.js';
 
@@ -1805,5 +1805,48 @@ describe('Minimum contributions: at least 1 required, a note under 3', () => {
     assert.ok(claude.includes('"Add at least one contribution. You can put up to 3 in any quarter."'));
     assert.ok(claude.includes(`"${FEW_CONTRIBUTIONS_NOTE}"`));
     assert.ok(claude.includes('"Up to 3 per quarter. Aim for at least 3 in total; they can all be in one quarter."'));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Final re-check and the known limitation.
+
+describe('Final re-check and known limitation', () => {
+  const read = (file) => readFileSync(path.join(ROOT, file), 'utf8');
+  const LIMIT = 'Occasionally an AI leaves one contribution out of the sections (it still appears in the 3-line view or top 5). Seen 3 times in about 75 answers. Before you submit, check every contribution appears in your draft.';
+
+  test('the page lists "Before you submit" checks from content.js under the prompt output', () => {
+    assert.ok(BEFORE_YOU_SUBMIT.includes('Check that every contribution you entered appears in the draft.'));
+    const html = read('docs/index.html');
+    const output = html.slice(html.indexOf('<section id="output"'), html.indexOf('</section>', html.indexOf('<section id="output"')));
+    assert.match(output, /<h3 id="h-before-submit">Before you submit<\/h3>\s*<ul class="before-submit" id="before-submit-list" aria-labelledby="h-before-submit"><\/ul>/);
+    assert.ok(output.indexOf('id="before-submit-list"') > output.indexOf('id="prompt-text"'), 'under the prompt');
+    const app = read('docs/app.js');
+    assert.match(app, /\$\('#before-submit-list'\)\.replaceChildren\(\.\.\.BEFORE_YOU_SUBMIT\.map\(\(text\) => el\('li', \{ text \}\)\)\);/);
+    assert.match(app, /^  buildBeforeSubmit\(\);$/m, 'built by init()');
+    assert.ok(!html.includes('every contribution you entered') && !app.includes('every contribution you entered'), 'text lives in content.js');
+  });
+
+  test('eval-results.md records the final re-check and the known limitation', () => {
+    const evals = read('docs/eval-results.md');
+    assert.ok(evals.includes('### Final re-check (after fixes J and K), ChatGPT'));
+    assert.ok(evals.includes('| **Total** | **26/29** | **29/29** |'));
+    const flat = evals.replace(/\s+/g, ' ');
+    assert.ok(flat.includes("Gemini and Perplexity passed all three again. Every failure that was re-checked is now fixed. The Support & Run L1 miss ('avoid disruption') is the same kind of slip fix J addresses, but it was not re-run."));
+    assert.ok(!flat.includes('Every failure found in testing is fixed'), 'no claim beyond what was re-run');
+    assert.ok(evals.includes('## Known limitation'));
+    assert.ok(evals.replace(/\s+/g, ' ').includes(LIMIT));
+  });
+
+  test('CLAUDE.md Page features describe the "Before you submit" list', () => {
+    const claude = read('CLAUDE.md').replace(/\s+/g, ' ');
+    assert.ok(claude.includes('- "Before you submit" list under the prompt output'));
+    assert.ok(claude.includes('content.js (BEFORE_YOU_SUBMIT)'));
+  });
+
+  test('the README has the re-check result and the known limitation', () => {
+    const readme = read('README.md');
+    assert.ok(readme.includes('Final re-check after fixes J–K: ChatGPT 29/29.'));
+    assert.ok(readme.includes(`**Known limitation:** ${LIMIT}`));
   });
 });
