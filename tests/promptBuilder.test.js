@@ -1325,3 +1325,39 @@ describe('Fix F: goal targets and goal dates', () => {
     assert.ok(!build(input).prompt.includes('Goals with no date yet'));
   });
 });
+
+describe('Fix F2: ongoing time spans count as dated', () => {
+  test('goals with an ongoing time span are dated; a goal with none stays undated', () => {
+    for (const goal of [
+      'Keep graduate time-to-hire under 25 days all year',
+      'Keep audit findings at zero for the full year',
+      'Keep payroll accuracy above 99.8% every month',
+      'Hold visa approval rate above 95% for the whole year',
+      'Run the knowledge forum throughout the year',
+      'Publish the cost report each month',
+      'Review every vendor contract every quarter',
+      'Close each quarter with zero overdue tickets', // "each quarter"
+      'Send the hiring update each week',
+      'Run a monthly design review',
+      'Hold quarterly town halls',
+      'Keep the help desk staffed year-round',
+    ]) {
+      assert.equal(goalHasDate(goal), true, goal);
+    }
+    assert.equal(goalHasDate('Improve payroll accuracy'), false);
+  });
+
+  test('the three ongoing goals are not pre-listed; "Improve payroll accuracy" is', () => {
+    const input = clone(persona('5').input);
+    input.nextYear.goals = [
+      'Keep graduate time-to-hire under 25 days all year',
+      'Keep audit findings at zero for the full year',
+      'Keep payroll accuracy above 99.8% every month',
+      'Improve payroll accuracy',
+    ];
+    assert.deepEqual(evidenceGaps(input).undatedGoals, ['Improve payroll accuracy']);
+    const goalsBlock = between(build(input).prompt, 'Goals with no date yet', 'Quarters with no input');
+    assert.ok(goalsBlock.includes('   - Improve payroll accuracy\n'));
+    assert.ok(!goalsBlock.includes('Keep '), goalsBlock);
+  });
+});

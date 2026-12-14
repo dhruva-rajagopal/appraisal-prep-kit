@@ -142,7 +142,7 @@ All three AIs avoided them:
 | Fix | What changed | Test that guards it |
 |---|---|---|
 | F1 | "A goal that already has a number, percentage, count, named deliverable or certification already has a target. Write [add target] only when a goal has no measurable outcome (e.g. 'progress toward a role')." | `F1. a goal with a number…` |
-| F2 | The builder pre-lists next-year goals with no date in "Before you submit", under "Goals with no date yet". A goal is dated if it mentions a quarter, a month, a year, or "by" + a time word; "by half" alone is not a date | `F2. dated goals…`, `F2. undated goals…`, `F2. "Before you submit" pre-lists…`, `F2. all goals dated…` |
+| F2 | The builder pre-lists next-year goals with no date in "Before you submit", under "Goals with no date yet". A goal is dated if it mentions a quarter, a month, a year, or "by" + a time word, or an ongoing time span such as 'all year', 'every month' or 'quarterly'; "by half" alone is not a date | `F2. dated goals…`, `F2. undated goals…`, `F2. "Before you submit" pre-lists…`, `F2. all goals dated…` |
 
 ## Support & Run track
 

@@ -168,7 +168,8 @@ you paste into AI tools.
      (certifications and People items without evidence included), plus any quarter with no input. Show each
      item's full text; never cut it with "…". The builder pre-lists next-year goals with no date
      under "Goals with no date yet". A goal is dated if it mentions a quarter (Q1–Q4), a month,
-     a year, or "by" followed by a time word ("by year-end"); "by half" alone is not a date.
+     a year, or "by" followed by a time word ("by year-end"), or an ongoing time span such as 'all year', 'every month' or 'quarterly';
+     "by half" alone is not a date.
 - After the parts: "Output only the 5 parts above. No introduction, closing advice or offers
   to help." (the count matches the parts actually asked for).
 

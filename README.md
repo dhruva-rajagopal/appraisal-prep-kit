@@ -118,7 +118,7 @@ quarter isn't counted as a gap.
 
 ## Testing
 
-**144 automated tests pass** (`npm test`, Node's built-in test runner, no dependencies). They check:
+**146 automated tests pass** (`npm test`, Node's built-in test runner, no dependencies). They check:
 
 - **6 fictional personas** covering all 4 levels and all 5 tracks (two of them in Internal
   Functions). Each gets the right level emphasis and track metrics.
@@ -166,10 +166,6 @@ Checks 7–11 were added after round 1 and will be scored from round 2 onward.
 
 #### Round 2 (Development track, after 9 fixes)
 
-All 4 Development personas (L1 to L4), scored on the 11 checks. Scores count passes over the
-checks that apply: masking only when names are masked, and checks 2–3 only when a quarter is
-skipped or a section is empty.
-
 | Persona | ChatGPT | Gemini | Perplexity |
 |---|---|---|---|
 | L1 Contributor | 10/10 | 9/10 | 9/10 |
@@ -178,33 +174,14 @@ skipped or a section is empty.
 | L4 Leader | 8/8 | 7/8 | 8/8 |
 | **Total** | **37/37** | **32/37** | **35/37** |
 
-**What went wrong:** Gemini (all 4) and Perplexity (L1) tagged next-year goals `[add evidence]`. Gemini
-and Perplexity treated the L2 Situation as solved ("no more weekend outages"). Not scored, but
-found: ChatGPT and Perplexity dropped the certification when the form had no Learning section
-(L3, L4), and People and skills had no evidence field.
-
-**Fixes A–E made in response:**
-
-- **A.** Goals, skills and the miss never take an evidence tag; goals show `[add date]` or `[add target]` inline only where missing.
-- **B.** People items get an optional Evidence field, counted like certifications.
-- **C.** The Situation is background only, never claimed as solved unless the Result says so.
-- **D.** Every input appears in a section; nothing is dropped, especially certifications and the miss.
-- **E.** The pre-filled checklist no longer lists skipped quarters (the AI kept echoing the line).
-
 #### Round 3 (re-check after fixes A–E)
-
-A targeted re-check of two personas, not a full round.
 
 | Re-check | ChatGPT | Gemini | Perplexity |
 |---|---|---|---|
 | L3 Lead (fixes A, B, D) | 10/10 | 10/10 | 10/10 |
 | L2 Senior (fixes A, C) | not run | 9/9 (was 7/9) | not run |
 
-**What it showed:** the certification and the miss now appear in every answer (fix D). There
-are no evidence tags on goals, skills or the miss (fix A), including Gemini, which failed this in
-all 4 round-2 tests. Gemini no longer claims the Situation was solved (fix C). **Not scored:**
-Gemini adds `[add target]` to goals that are already measurable, and certifications land in the
-closest section when the form has no Learning section.
+Failures, fixes A–E, scoring rules and notes for rounds 2 and 3 are in [docs/eval-results.md](docs/eval-results.md).
 
 #### Architecture track (after fixes A–E)
 

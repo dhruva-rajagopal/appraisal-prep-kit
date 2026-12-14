@@ -387,16 +387,18 @@ export function validateInput(input) {
 
 // A goal counts as dated when it mentions a quarter (Q1–Q4), a month, a year (2027, FY27),
 // or "by" followed by a time word ("by year-end", "by the end of the quarter", "by mid-year").
-// "by half" is not a date: "half" alone is an amount, not a time.
+// "by half" is not a date: "half" alone is an amount, not a time. An ongoing time span
+// ("all year", "every month", "quarterly", "year-round") also counts as dated.
 const QUARTER_WORD = /\bQ[1-4]\b/i;
 const MONTH_WORD = /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?/i;
 const MAY_MONTH = /\bMay\b/; // capital M only, so the verb "may" does not count
 const YEAR_WORD = /\b(?:19|20)\d{2}\b|\bFY\s?\d{2,4}\b/i;
 const BY_TIME_WORD = /\bby\s+(?:the\s+)?(?:end\s+of\s+(?:the\s+)?|start\s+of\s+(?:the\s+)?|mid[-\s]?|next\s+|this\s+)?(?:year(?:[-\s]end)?|year-end|quarter(?:[-\s]end)?|month(?:[-\s]end)?|week|h[12]|half[-\s]year|spring|summer|autumn|fall|winter)\b/i;
+const ONGOING_SPAN = /\b(?:all|full|whole)\s+year\b|\bthroughout\s+the\s+year\b|\b(?:every|each)\s+(?:month|quarter|week)\b|\b(?:monthly|quarterly)\b|\byear[-\s]round\b/i;
 
 export function goalHasDate(goal) {
   const value = text(goal);
-  return [QUARTER_WORD, MONTH_WORD, MAY_MONTH, YEAR_WORD, BY_TIME_WORD].some((pattern) => pattern.test(value));
+  return [QUARTER_WORD, MONTH_WORD, MAY_MONTH, YEAR_WORD, BY_TIME_WORD, ONGOING_SPAN].some((pattern) => pattern.test(value));
 }
 
 // ---------- evidence gaps ----------
