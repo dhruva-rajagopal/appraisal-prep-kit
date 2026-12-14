@@ -26,7 +26,7 @@ import {
 } from '../docs/promptBuilder.js';
 import {
   LEVELS, TRACKS, SUB_FUNCTIONS, STANDARD_SECTIONS, RECALL_GUIDE, FIELDS, WHERE_TO_FIND,
-  exampleFor, recallGuideLines, onDeviceVoice, TICKER_ITEMS, DEMO_VIDEO, tickerItems,
+  exampleFor, recallGuideLines, onDeviceVoice, TICKER_ITEMS, DEMO_VIDEO,
 } from '../docs/content.js';
 import { sampleFor, SAMPLE_TRACK_IDS } from '../docs/samples.js';
 
@@ -1445,11 +1445,16 @@ describe('Fixes G, H, I from Support & Run testing', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Hero and credibility: highlights ticker, demo button, creator line.
+// Hero and credibility: highlights ticker, demo button, disclaimer, creator card.
 
-describe('Hero: highlights ticker, demo button and creator line', () => {
+describe('Hero: highlights ticker, demo button, disclaimer and creator card', () => {
   const read = (file) => readFileSync(path.join(ROOT, file), 'utf8');
-  const CREATOR = "Built by Dhruva Rajagopal, an engineering and service delivery leader with 16 years' experience, leading a global team of 140+ across engineering and operations and reviewing their appraisals every year. Designed and built with AI pair-programming.";
+  const CREATOR_LINES = [
+    'Built by Dhruva Rajagopal',
+    "Engineering and Service Delivery Leader · 16 years' experience",
+    'Leading a global team of 140+ across engineering and operations, and reviewing their appraisals every year. Designed and built with AI pair-programming.',
+  ];
+  const DISCLAIMER = "Year in Proof is a free writing aid. It doesn't submit anything for you and doesn't guarantee any appraisal outcome. Always review and edit the AI's draft before you submit it. You are responsible for everything you submit, and for following your company's rules on appraisals and on sharing information with AI tools. The creator accepts no responsibility for how the text is used or for any outcome.";
   const LINKS = { LinkedIn: 'https://www.linkedin.com/in/dhruva900/', GitHub: 'https://github.com/dhruva-rajagopal' };
 
   test('the tagline is the new 3-line-summary headline, with the title and pill kept', () => {
@@ -1467,13 +1472,12 @@ describe('Hero: highlights ticker, demo button and creator line', () => {
       'Tested on 12 roles across 3 AIs',
       'Flags missing proof instead of inventing it',
       "Paste into your company's appraisal system or send it to your manager",
-      '▶ Watch the 30-second demo',
     ]);
-    assert.equal(TICKER_ITEMS.at(-1).action, 'demo', 'the last item is the demo button');
+    assert.ok(!TICKER_ITEMS.some((item) => /demo/i.test(item.text) || item.action), 'the demo is no longer in the ticker');
     const html = read('docs/index.html');
     for (const item of TICKER_ITEMS) assert.ok(!html.includes(item.text), `"${item.text}" is hard-coded in index.html`);
     const app = read('docs/app.js');
-    assert.match(app, /const items = tickerItems\(DEMO_VIDEO\);/, 'the page builds the ticker from content.js');
+    assert.match(app, /TICKER_ITEMS\.map\(/, 'the page builds the ticker from content.js');
   });
 
   test('screen readers get the items once: the scrolling copy is aria-hidden and inert', () => {
@@ -1503,45 +1507,80 @@ describe('Hero: highlights ticker, demo button and creator line', () => {
     assert.match(css, /\.ticker-toggle \{\n  display: none;/, 'the toggle is hidden when nothing moves');
   });
 
-  test('the demo button stays hidden when there is no video', () => {
+  test('one demo button, under the example picker where the footnote was; hidden when there is no video', () => {
     const hasVideo = existsSync(path.join(ROOT, 'docs', 'media', 'demo.mp4'));
     assert.equal(DEMO_VIDEO.available, hasVideo, 'DEMO_VIDEO.available must match whether docs/media/demo.mp4 exists');
     assert.equal(DEMO_VIDEO.src, 'media/demo.mp4');
-    const demo = (items) => items.find((item) => item.action === 'demo');
-    assert.equal(demo(tickerItems({ available: false })).hidden, true, 'no video: hidden');
-    assert.equal(demo(tickerItems({ available: true })).hidden, false, 'video: shown');
-    assert.ok(tickerItems({ available: false }).filter((item) => item.hidden).length === 1, 'only the demo item is ever hidden');
+    const html = read('docs/index.html');
+    assert.equal((html.match(/<button[^>]*>[^<]*Watch the 30-second demo/g) ?? []).length, 1, 'exactly one demo button');
+    assert.ok(!read('docs/app.js').includes("className: 'ticker-demo'"), 'no demo button is built in the ticker');
+    const loader = html.slice(html.indexOf('<div class="example-loader">'), html.indexOf('<ol class="flow"'));
+    assert.ok(loader.includes('<button type="button" class="demo-open" id="demo-open" hidden>▶ Watch the 30-second demo</button>'), 'the demo button sits in the example loader, hidden by default');
+    assert.ok(!loader.includes('Examples use made-up people and companies'), 'the footnote is gone from the hero');
+    const controls = loader.slice(loader.indexOf('<div class="example-controls">'), loader.indexOf('</div>'));
+    assert.ok(!/demo/i.test(controls), 'no demo button next to "See an example"');
     const app = read('docs/app.js');
-    assert.match(app, /el\('li', \{ hidden: item\.hidden \}/, 'the page applies the hidden flag');
+    assert.match(app, /button\.hidden = !DEMO_VIDEO\.available;/, 'shown only when the video exists');
     assert.match(app, /function openDemo\(\) \{\n  if \(!DEMO_VIDEO\.available\) return;/, 'the dialog never opens without the video');
-    assert.match(read('docs/index.html'), /media-src 'self'/, 'the video may load only from this site');
+    assert.match(read('docs/style.css'), /\.demo-open\[hidden\] \{ display: none; \}/);
+    assert.match(html, /media-src 'self'/, 'the video may load only from this site');
   });
 
-  test('the creator line and links are in the footer and the README', () => {
+  test('"Examples use made-up people and companies." stays in the footer, linked to "See an example"', () => {
     const html = read('docs/index.html');
-    assert.ok(html.includes(`<p class="creator">${CREATOR}</p>`), 'footer creator line');
+    const footer = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
+    assert.ok(footer.includes('<p class="small" id="example-footnote">* Examples use made-up people and companies.</p>'));
+    assert.match(html, /id="load-sample"[^>]*aria-describedby="example-footnote"/);
+  });
+
+  test('the footer disclaimer is its own paragraph, in the page and the README', () => {
+    const html = read('docs/index.html');
+    const footer = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
+    assert.ok(footer.includes(`<p class="disclaimer"><strong>Disclaimer:</strong> ${DISCLAIMER}</p>`));
+    assert.ok(read('README.md').includes(`**Disclaimer:** ${DISCLAIMER}`));
+    assert.ok(read('README.md').includes("Helps you write; does not replace your company's process or your manager's judgement."), 'the CLAUDE.md disclaimer stays in the README');
+  });
+
+  test('the creator card: three centred lines and two pill links, in the footer and the README', () => {
+    const html = read('docs/index.html');
+    const card = html.slice(html.indexOf('<div class="creator-card" id="creator-card">'), html.indexOf('</ul>', html.indexOf('creator-card')));
+    assert.ok(card.includes(`<p class="creator-name">${CREATOR_LINES[0]}</p>`));
+    assert.ok(card.includes(`<p class="creator-role">${CREATOR_LINES[1]}</p>`));
+    assert.ok(card.includes(`<p class="creator-about">${CREATOR_LINES[2]}</p>`));
     for (const [name, url] of Object.entries(LINKS)) {
-      assert.match(html, new RegExp(`<a href="${url}" target="_blank" rel="noopener[^"]*">${name}<span class="visually-hidden"> \\(opens in a new tab\\)</span></a>`), `${name} link`);
+      assert.match(card, new RegExp(`<a class="pill-link" href="${url}" target="_blank" rel="noopener[^"]*">${name}<span class="visually-hidden"> \\(opens in a new tab\\)</span></a>`), `${name} pill link`);
     }
+    const css = read('docs/style.css');
+    assert.match(css, /\.creator-card \{[^}]*text-align: center;/, 'everything centred');
+    assert.match(css, /\.creator-links \{[^}]*justify-content: center;/, 'pills centred');
     const readme = read('README.md');
-    assert.ok(readme.includes(CREATOR), 'README creator line');
+    assert.ok(readme.includes(`**${CREATOR_LINES[0]}**`), 'README line 1');
+    for (const line of CREATOR_LINES.slice(1)) assert.ok(readme.includes(line), `README: ${line}`);
     for (const [name, url] of Object.entries(LINKS)) assert.ok(readme.includes(`[${name}](${url})`), `README ${name} link`);
     assert.ok(html.includes('<p>Runs entirely in your browser. Nothing is sent or stored by this site.</p>'), 'the privacy footer stays');
+  });
+
+  test('the creator card glows once in view (IntersectionObserver), with no animation under reduced motion', () => {
+    const app = read('docs/app.js');
+    assert.match(app, /new IntersectionObserver\(/);
+    assert.match(app, /card\.classList\.add\('is-lit'\);\n      observer\.disconnect\(\);/, 'lit once, then stays lit');
+    const css = read('docs/style.css');
+    const motion = css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference)'));
+    assert.match(motion, /\.creator-card\.is-lit \{ animation: creator-glow 1\.6s ease-out 1; \}/, 'the glow animates once, only without reduced motion');
+    assert.match(css, /\.creator-card\.is-lit \{ box-shadow:/, 'it stays lit afterwards (and is simply lit under reduced motion)');
   });
 });
 
 describe('Demo video', () => {
   const read = (file) => readFileSync(path.join(ROOT, file), 'utf8');
 
-  test('the video and its poster exist, and the ticker shows the demo button', () => {
+  test('the video and its poster exist, and the hero button opens the demo', () => {
     assert.equal(DEMO_VIDEO.available, true);
     for (const file of [DEMO_VIDEO.src, DEMO_VIDEO.poster]) {
       assert.ok(existsSync(path.join(ROOT, 'docs', file)), `docs/${file} is missing`);
     }
     assert.equal(DEMO_VIDEO.poster, 'media/demo-poster.jpg');
-    const demo = tickerItems().find((item) => item.action === 'demo');
-    assert.equal(demo.text, '▶ Watch the 30-second demo');
-    assert.equal(demo.hidden, false);
+    assert.match(read('docs/app.js'), /button\.addEventListener\('click', openDemo\);/);
   });
 
   test('the player: normal controls, plays inline, no autoplay, described for screen readers', () => {

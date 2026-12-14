@@ -185,18 +185,6 @@ svg.icon {
 }
 .ticker-list li:nth-child(3n + 2)::before { color: var(--neon-magenta); text-shadow: 0 0 6px rgba(244, 114, 208, 0.8); }
 .ticker-list li:nth-child(3n)::before { color: var(--neon-lime); text-shadow: 0 0 6px rgba(163, 230, 53, 0.8); }
-.ticker-demo {
-  font: inherit;
-  font-weight: 700;
-  color: var(--neon-lime);
-  background: transparent;
-  border: 1px solid var(--neon-lime);
-  border-radius: 999px;
-  padding: 0.1rem 0.7rem;
-  min-height: 1.75rem;
-  cursor: pointer;
-}
-.ticker-demo:hover { background: rgba(163, 230, 53, 0.12); }
 .ticker-toggle {
   display: none; /* shown only when the ticker moves */
   flex: none;
@@ -215,7 +203,34 @@ svg.icon {
 .ticker :focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
 @media (forced-colors: active) {
   .ticker-list li::before { color: CanvasText; text-shadow: none; }
-  .ticker-demo, .ticker-toggle { border-color: ButtonText; color: ButtonText; }
+  .ticker-toggle { border-color: ButtonText; color: ButtonText; }
+}
+
+/* ---------- "▶ Watch the 30-second demo" (under the hero's example picker) ----------
+   Dark fill with cyan text (12:1) and a cyan/magenta neon glow. The glow is static. */
+
+.demo-open {
+  display: block;
+  margin: 1rem auto 0;
+  padding: 0.6rem 1.4rem;
+  min-height: 2.75rem;
+  font: inherit;
+  font-weight: 700;
+  color: #67e8f9;
+  background: #0b1020;
+  border: 2px solid #22d3ee;
+  border-radius: 999px;
+  cursor: pointer;
+  text-shadow: 0 0 8px rgba(34, 211, 238, 0.6);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.65), 0 0 22px rgba(244, 114, 208, 0.45), inset 0 0 8px rgba(244, 114, 208, 0.25);
+}
+.demo-open[hidden] { display: none; }
+.demo-open:hover {
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.85), 0 0 30px rgba(244, 114, 208, 0.65), inset 0 0 10px rgba(244, 114, 208, 0.35);
+}
+.demo-open:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
+@media (forced-colors: active) {
+  .demo-open { border-color: ButtonText; color: ButtonText; text-shadow: none; box-shadow: none; }
 }
 
 /* ---------- Demo video dialog (used once docs/media/demo.mp4 exists) ---------- */
@@ -336,7 +351,6 @@ svg.icon {
   gap: 0;
 }
 .btn.btn-hero:hover { background: rgba(255, 255, 255, 0.24); }
-.footnote { margin: 0.5rem 0 0; font-size: 0.9rem; color: #f3efff; }
 
 /* How it works: 4 compact tinted cards with arrows, centred.
    White text and icons; every tint keeps 4.5:1+ with white (teal 5.5, amber 5.0, coral 5.2, sky 5.9). */
@@ -843,8 +857,42 @@ meter { width: 10rem; height: 1rem; }
 
 .site-footer { border-top: 1px solid var(--border); margin-top: 2rem; padding: 1.25rem 0 2rem; color: var(--muted); }
 .site-footer p { margin: 0.25rem 0; }
-.site-footer .creator { margin-top: 0.9rem; max-width: 46rem; }
-.creator-links a { font-weight: 600; }
+.site-footer .disclaimer { margin-top: 0.9rem; max-width: 46rem; font-size: 0.9rem; }
+
+/* Creator card: centred, soft gold highlight. It glows once when it scrolls into view
+   (.is-lit, see the Motion section), then stays lit. */
+.creator-card {
+  --gold-bg: #fff6dc;
+  --gold-line: #e9bf4d;
+  --gold-glow: rgba(233, 178, 40, 0.45);
+  max-width: 40rem;
+  margin: 1.5rem auto 0.5rem;
+  padding: 1.25rem 1.25rem 1.1rem;
+  text-align: center;
+  color: var(--text);
+  background: var(--gold-bg);
+  border: 1px solid var(--gold-line);
+  border-radius: 14px;
+}
+.creator-card.is-lit { box-shadow: 0 0 0 1px var(--gold-line), 0 0 22px var(--gold-glow); }
+.site-footer .creator-card p { margin: 0.25rem 0; }
+.creator-name { font-weight: 800; font-size: 1.2rem; }
+.creator-role { font-weight: 600; }
+.creator-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; margin: 0.9rem 0 0; padding: 0; list-style: none; }
+.pill-link {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 2.5rem; padding: 0.4rem 1.2rem;
+  font-weight: 700; text-decoration: none;
+  color: var(--accent); background: var(--surface);
+  border: 2px solid var(--accent); border-radius: 999px;
+}
+.pill-link:hover { background: var(--accent-soft); }
+@media (prefers-color-scheme: dark) {
+  .creator-card { --gold-bg: #2b2414; --gold-line: #b8902f; --gold-glow: rgba(233, 178, 40, 0.35); }
+}
+@media (forced-colors: active) {
+  .creator-card, .creator-card.is-lit { box-shadow: none; border-color: CanvasText; }
+}
 .small { font-size: 0.9rem; }
 
 @media (max-width: 30rem) {
@@ -875,6 +923,16 @@ meter { width: 10rem; height: 1rem; }
   .ticker-viewport:hover .ticker-track,
   .ticker-viewport:focus-within .ticker-track,
   .ticker.is-paused .ticker-track { animation-play-state: paused; }
+
+  /* The creator card glows once as it comes into view, then settles into the lit glow. */
+  .creator-card.is-lit { animation: creator-glow 1.6s ease-out 1; }
+  .demo-open { transition: box-shadow 200ms ease; }
+}
+
+@keyframes creator-glow {
+  0% { box-shadow: 0 0 0 0 var(--gold-line), 0 0 0 var(--gold-glow); }
+  45% { box-shadow: 0 0 0 3px var(--gold-line), 0 0 40px var(--gold-glow); }
+  100% { box-shadow: 0 0 0 1px var(--gold-line), 0 0 22px var(--gold-glow); }
 }
 
 @keyframes ticker-scroll {

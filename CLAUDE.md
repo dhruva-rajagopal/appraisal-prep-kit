@@ -182,7 +182,8 @@ you paste into AI tools.
 - "Build my prompt" → shows the prompt with **Copy** and **Download .txt** buttons.
 - Links that open ChatGPT, Claude, Gemini and Copilot in a new tab (the user pastes the prompt).
 - Evidence meter: "9 of 12 items have evidence".
-- "See an example" for each track, with the footnote "* Examples use made-up people and companies."
+- "See an example" for each track; its footnote "* Examples use made-up people and companies."
+  is in the footer.
 - "Save draft on this device" checkbox and a "Clear all" button.
 - "🔊 Listen" next to the Recall guide heading: reads the guide aloud, in order, with the browser's
   own speechSynthesis and an on-device voice only (never an online voice). Play/Pause, Stop and a
@@ -193,15 +194,22 @@ you paste into AI tools.
 - News ticker: a slim dark band above the hero with neon accents (AA contrast). Its items live in
   content.js (TICKER_ITEMS). It pauses on hover and on keyboard focus, has a visible ⏸/▶ toggle,
   and is static under prefers-reduced-motion. Screen readers get the items once (the scrolling
-  copy is aria-hidden). The "▶ Watch the 30-second demo" button stays hidden until
-  DEMO_VIDEO.available is true in content.js (set it when docs/media/demo.mp4 exists).
+  copy is aria-hidden).
+- One centred "▶ Watch the 30-second demo" button under the hero's example picker, with a
+  cyan/magenta neon glow (AA contrast). It stays hidden until DEMO_VIDEO.available is true in
+  content.js (set it when docs/media/demo.mp4 exists).
 - Demo video (docs/media/demo.mp4, 27 s, captions burnt in, voice-over): opens in a dialog from
-  the ticker button. No autoplay; normal video controls; playsinline; a poster frame
+  that button. No autoplay; normal video controls; playsinline; a poster frame
   (docs/media/demo-poster.jpg). A short text description for screen readers. Closing the
   dialog (✕, Esc or clicking outside) pauses and resets the video. Loads only from this site
   (CSP media-src 'self').
-- Footer creator line: "Built by Dhruva Rajagopal, …" with LinkedIn and GitHub links that open
-  in a new tab (rel="noopener").
+- Footer disclaimer, as its own paragraph: "Disclaimer: Year in Proof is a free writing aid. …
+  The creator accepts no responsibility for how the text is used or for any outcome."
+- Footer creator card: centred, soft gold highlight. "Built by Dhruva Rajagopal" (bold, larger);
+  "Engineering and Service Delivery Leader · 16 years' experience"; "Leading a global team of
+  140+ …"; LinkedIn and GitHub as centred pill buttons that open in a new tab (rel="noopener").
+  The highlight glows once when the card scrolls into view (IntersectionObserver), then stays
+  lit; no animation under prefers-reduced-motion.
 - Footer: "Runs entirely in your browser. Nothing is sent or stored by this site."
 
 ## Tests (`node --test`)

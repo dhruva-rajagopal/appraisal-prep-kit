@@ -21,7 +21,7 @@ import {
   recallGuideLines,
   onDeviceVoice,
   DEMO_VIDEO,
-  tickerItems,
+  TICKER_ITEMS,
 } from './content.js';
 import {
   buildPrompt,
@@ -1257,24 +1257,22 @@ function buildWhereChips() {
 // ---------- highlights ticker ----------
 
 // Builds the ticker from content.js. The first list is what screen readers get; the second is
-// an aria-hidden, inert copy so the scroll can loop without a gap. The demo button stays
-// hidden until DEMO_VIDEO.available is true (that is, docs/media/demo.mp4 exists).
+// an aria-hidden, inert copy so the scroll can loop without a gap.
 function buildTicker() {
-  const items = tickerItems(DEMO_VIDEO);
-  const fill = (list, copy) => {
-    list.replaceChildren(...items.map((item) => {
-      const child = item.action === 'demo'
-        ? el('button', { type: 'button', className: 'ticker-demo', dataset: { demo: '' }, text: item.text, ...(copy ? { tabIndex: -1 } : {}) })
-        : el('span', { text: item.text });
-      return el('li', { hidden: item.hidden }, [child]);
-    }));
-  };
-  fill($('#ticker-list'), false);
-  fill($('#ticker-copy'), true);
+  const fill = (list) => list.replaceChildren(...TICKER_ITEMS.map((item) => el('li', {}, [el('span', { text: item.text })])));
+  fill($('#ticker-list'));
+  fill($('#ticker-copy'));
   $('#ticker-toggle').addEventListener('click', toggleTicker);
-  $('#ticker-list').addEventListener('click', (event) => {
-    if (event.target.closest('[data-demo]')) openDemo();
-  });
+}
+
+// ---------- demo video ----------
+
+// The one "▶ Watch the 30-second demo" button, under the hero's example picker. It shows only
+// when DEMO_VIDEO.available is true (that is, docs/media/demo.mp4 exists).
+function initDemo() {
+  const button = $('#demo-open');
+  button.hidden = !DEMO_VIDEO.available;
+  button.addEventListener('click', openDemo);
   const dialog = $('#demo-dialog');
   $('#demo-close').addEventListener('click', () => dialog.close());
   // Clicking the backdrop (outside the dialog box) closes it. Esc closes it natively.
@@ -1294,6 +1292,21 @@ function resetDemo() {
   if (!video.getAttribute('src')) return;
   video.currentTime = 0;
   video.load();
+}
+
+// The creator card's gold highlight glows once when it scrolls into view, then stays lit.
+// The glow is a CSS animation that runs only without reduced motion; with reduced motion
+// (or no IntersectionObserver) the card is simply lit.
+function initCreatorCard() {
+  const card = $('#creator-card');
+  if (!('IntersectionObserver' in window)) { card.classList.add('is-lit'); return; }
+  const observer = new IntersectionObserver((entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) {
+      card.classList.add('is-lit');
+      observer.disconnect();
+    }
+  }, { threshold: 0.5 });
+  observer.observe(card);
 }
 
 function toggleTicker() {
@@ -1328,6 +1341,8 @@ function init() {
   buildWhereChips();
   initListen();
   buildTicker();
+  initDemo();
+  initCreatorCard();
 
   form.addEventListener('input', onFormChange);
   form.addEventListener('change', onFormChange);

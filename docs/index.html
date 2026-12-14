@@ -65,7 +65,8 @@
           <button type="button" id="load-sample" class="btn btn-hero" aria-describedby="example-footnote">See an example<span aria-hidden="true">*</span></button>
         </div>
         <div id="sample-confirm" class="inline-confirm" hidden></div>
-        <p class="footnote" id="example-footnote">* Examples use made-up people and companies.</p>
+        <!-- Shown only when DEMO_VIDEO.available is true in content.js. -->
+        <button type="button" class="demo-open" id="demo-open" hidden>▶ Watch the 30-second demo</button>
       </div>
 
       <ol class="flow" aria-label="How it works">
@@ -243,17 +244,22 @@
     <div class="wrap">
       <p>Runs entirely in your browser. Nothing is sent or stored by this site.</p>
       <p class="small">Helps you write; does not replace your company's process or your manager's judgement.</p>
-      <p class="small">* Examples use made-up people and companies.</p>
-      <p class="creator">Built by Dhruva Rajagopal, an engineering and service delivery leader with 16 years' experience, leading a global team of 140+ across engineering and operations and reviewing their appraisals every year. Designed and built with AI pair-programming.</p>
-      <p class="creator-links">
-        <a href="https://www.linkedin.com/in/dhruva900/" target="_blank" rel="noopener noreferrer">LinkedIn<span class="visually-hidden"> (opens in a new tab)</span></a>
-        <span aria-hidden="true">·</span>
-        <a href="https://github.com/dhruva-rajagopal" target="_blank" rel="noopener noreferrer">GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>
-      </p>
+      <p class="small" id="example-footnote">* Examples use made-up people and companies.</p>
+      <p class="disclaimer"><strong>Disclaimer:</strong> Year in Proof is a free writing aid. It doesn't submit anything for you and doesn't guarantee any appraisal outcome. Always review and edit the AI's draft before you submit it. You are responsible for everything you submit, and for following your company's rules on appraisals and on sharing information with AI tools. The creator accepts no responsibility for how the text is used or for any outcome.</p>
+
+      <div class="creator-card" id="creator-card">
+        <p class="creator-name">Built by Dhruva Rajagopal</p>
+        <p class="creator-role">Engineering and Service Delivery Leader · 16 years' experience</p>
+        <p class="creator-about">Leading a global team of 140+ across engineering and operations, and reviewing their appraisals every year. Designed and built with AI pair-programming.</p>
+        <ul class="creator-links">
+          <li><a class="pill-link" href="https://www.linkedin.com/in/dhruva900/" target="_blank" rel="noopener noreferrer">LinkedIn<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+          <li><a class="pill-link" href="https://github.com/dhruva-rajagopal" target="_blank" rel="noopener noreferrer">GitHub<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+        </ul>
+      </div>
     </div>
   </footer>
 
-  <!-- The demo video opens here, only once DEMO_VIDEO.available is true in content.js.
+  <!-- The demo video opens here, from the hero's "Watch the 30-second demo" button.
        No autoplay: the user presses play. The video and its poster load only when the dialog
        opens. Captions are burnt into the video; the voice-over is described in #demo-desc. -->
   <dialog class="demo-dialog" id="demo-dialog" aria-labelledby="demo-title" aria-describedby="demo-desc">

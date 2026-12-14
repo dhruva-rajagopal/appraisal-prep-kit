@@ -7,7 +7,7 @@ ready-to-paste prompt for whichever AI assistant you already use.**
 
 [![The page: "Year in Proof" title, a track picker with "See an example", and four steps: Collect, Fill, Build, Paste](docs/images/screenshot-hero.png)](https://dhruva-rajagopal.github.io/appraisal-prep-kit/)
 
-**[▶ 30-second demo](https://dhruva-rajagopal.github.io/appraisal-prep-kit/)**: open the live page and press "Watch the 30-second demo" in the band at the top.
+**[▶ 30-second demo](https://dhruva-rajagopal.github.io/appraisal-prep-kit/)**: open the live page and press "▶ Watch the 30-second demo" under "See an example".
 
 ## The problem
 
@@ -249,9 +249,13 @@ Nothing in this section exists yet.
 Helps you write; does not replace your company's process or your manager's judgement.
 Examples use made-up people and companies.
 
+**Disclaimer:** Year in Proof is a free writing aid. It doesn't submit anything for you and doesn't guarantee any appraisal outcome. Always review and edit the AI's draft before you submit it. You are responsible for everything you submit, and for following your company's rules on appraisals and on sharing information with AI tools. The creator accepts no responsibility for how the text is used or for any outcome.
+
 ## Built by
 
-Built by Dhruva Rajagopal, an engineering and service delivery leader with 16 years' experience, leading a global team of 140+ across engineering and operations and reviewing their appraisals every year. Designed and built with AI pair-programming.
+**Built by Dhruva Rajagopal**<br>
+Engineering and Service Delivery Leader · 16 years' experience<br>
+Leading a global team of 140+ across engineering and operations, and reviewing their appraisals every year. Designed and built with AI pair-programming.
 
 [LinkedIn](https://www.linkedin.com/in/dhruva900/) · [GitHub](https://github.com/dhruva-rajagopal)
 
