@@ -1,6 +1,7 @@
 // Static content for the Appraisal Prep Kit.
 // Levels, tracks, sub-functions, field hints and examples, the recall guide, the
-// "Where to find this" tips, and two small pure helpers for "Listen".
+// "Where to find this" tips, the highlights ticker, and small pure helpers for "Listen" and
+// the ticker.
 // No DOM access here, so both the page and the tests can import it.
 // Every company, person and client named in this file is fictional.
 
@@ -307,4 +308,30 @@ export function onDeviceVoice(voices, lang = 'en') {
   const local = (Array.isArray(voices) ? voices : [])
     .filter((v) => v && v.localService === true && String(v.lang || '').toLowerCase().startsWith(want));
   return local.find((v) => v.default) ?? local[0] ?? null;
+}
+
+// ---------- Highlights ticker (the band above the hero) ----------
+
+// The 20-second demo video. The page cannot check whether a file exists without a network
+// call, which the security policy blocks, so this flag says whether it does.
+// Set available to true when docs/media/demo.mp4 is added; a test checks the two agree.
+export const DEMO_VIDEO = {
+  src: 'media/demo.mp4',
+  available: false,
+};
+
+// Ticker items, in order. The item with action 'demo' is a button that opens the demo video.
+export const TICKER_ITEMS = [
+  { text: 'Free' },
+  { text: 'Nothing stored: runs in your browser' },
+  { text: 'Works with ChatGPT, Gemini, Claude and Copilot' },
+  { text: 'Tested on 12 roles across 3 AIs' },
+  { text: 'Flags missing proof instead of inventing it' },
+  { text: "Paste into your company's appraisal system or send it to your manager" },
+  { text: '▶ Watch the 20-second demo', action: 'demo' },
+];
+
+// The ticker items as the page shows them: the demo button is hidden while there is no video.
+export function tickerItems(demo = DEMO_VIDEO, items = TICKER_ITEMS) {
+  return items.map((item) => ({ ...item, hidden: item.action === 'demo' && !demo?.available }));
 }

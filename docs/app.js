@@ -20,6 +20,8 @@ import {
   exampleFor,
   recallGuideLines,
   onDeviceVoice,
+  DEMO_VIDEO,
+  tickerItems,
 } from './content.js';
 import {
   buildPrompt,
@@ -1252,6 +1254,45 @@ function buildWhereChips() {
   });
 }
 
+// ---------- highlights ticker ----------
+
+// Builds the ticker from content.js. The first list is what screen readers get; the second is
+// an aria-hidden, inert copy so the scroll can loop without a gap. The demo button stays
+// hidden until DEMO_VIDEO.available is true (that is, docs/media/demo.mp4 exists).
+function buildTicker() {
+  const items = tickerItems(DEMO_VIDEO);
+  const fill = (list, copy) => {
+    list.replaceChildren(...items.map((item) => {
+      const child = item.action === 'demo'
+        ? el('button', { type: 'button', className: 'ticker-demo', dataset: { demo: '' }, text: item.text, ...(copy ? { tabIndex: -1 } : {}) })
+        : el('span', { text: item.text });
+      return el('li', { hidden: item.hidden }, [child]);
+    }));
+  };
+  fill($('#ticker-list'), false);
+  fill($('#ticker-copy'), true);
+  $('#ticker-toggle').addEventListener('click', toggleTicker);
+  $('#ticker-list').addEventListener('click', (event) => {
+    if (event.target.closest('[data-demo]')) openDemo();
+  });
+  $('#demo-close').addEventListener('click', () => $('#demo-dialog').close());
+  $('#demo-dialog').addEventListener('close', () => $('#demo-video').pause());
+}
+
+function toggleTicker() {
+  const paused = $('#ticker').classList.toggle('is-paused');
+  $('.ticker-toggle-icon').textContent = paused ? '▶' : '⏸';
+  $('#ticker-toggle-label').textContent = paused ? 'Play highlights' : 'Pause highlights';
+}
+
+// Opens the demo in a dialog. The video loads only now, from this site, and never autoplays.
+function openDemo() {
+  if (!DEMO_VIDEO.available) return;
+  const video = $('#demo-video');
+  if (!video.getAttribute('src')) video.src = DEMO_VIDEO.src;
+  $('#demo-dialog').showModal();
+}
+
 // ---------- start ----------
 
 function init() {
@@ -1266,6 +1307,7 @@ function init() {
   buildMissAndNextYear();
   buildWhereChips();
   initListen();
+  buildTicker();
 
   form.addEventListener('input', onFormChange);
   form.addEventListener('change', onFormChange);

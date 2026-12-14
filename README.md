@@ -249,4 +249,8 @@ Examples use made-up people and companies.
 
 ## Built by
 
-**Dhruva Rajagopal**, who also built [ai-dispatch-desk](https://github.com/dhruva-rajagopal/ai-dispatch-desk) and [cert-lifecycle-agent](https://github.com/dhruva-rajagopal/cert-lifecycle-agent).
+Built by Dhruva Rajagopal, an engineering and service delivery leader with 16 years' experience, leading a global team of 140+ across engineering and operations and reviewing their appraisals every year. Designed and built with AI pair-programming.
+
+[LinkedIn](https://www.linkedin.com/in/dhruva900/) · [GitHub](https://github.com/dhruva-rajagopal)
+
+Also by the same author: [ai-dispatch-desk](https://github.com/dhruva-rajagopal/ai-dispatch-desk) and [cert-lifecycle-agent](https://github.com/dhruva-rajagopal/cert-lifecycle-agent).

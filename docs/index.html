@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- Privacy: only this site's own files may load. No external scripts, styles, fonts or network calls. -->
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Year in Proof: prepare a crisp, evidence-based self-appraisal. Builds a ready-to-paste prompt for the AI assistant you already use. Runs entirely in your browser.">
   <title>Year in Proof · Appraisal Prep Kit</title>
@@ -33,6 +33,21 @@
 
   <a class="skip-link" href="#main">Skip to the form</a>
 
+  <!-- Highlights ticker. Items come from content.js (TICKER_ITEMS). Screen readers get the first
+       list once; the second list is a copy for the seamless scroll, hidden from them and inert.
+       It moves only when the user has not asked for reduced motion. -->
+  <aside class="ticker" id="ticker" aria-label="Highlights">
+    <div class="ticker-viewport">
+      <div class="ticker-track">
+        <ul class="ticker-list" id="ticker-list"></ul>
+        <ul class="ticker-list ticker-copy" id="ticker-copy" aria-hidden="true" inert></ul>
+      </div>
+    </div>
+    <button type="button" class="ticker-toggle" id="ticker-toggle">
+      <span class="ticker-toggle-icon" aria-hidden="true">⏸</span><span class="visually-hidden" id="ticker-toggle-label">Pause highlights</span>
+    </button>
+  </aside>
+
   <header class="hero" id="hero">
     <div class="hero-art" aria-hidden="true">
       <svg class="icon" id="hero-art-svg" focusable="false"><use href="#t-default"></use></svg>
@@ -40,7 +55,7 @@
     <div class="wrap hero-inner">
       <h1 class="hero-title">Year in Proof</h1>
       <p class="hero-subtitle">Appraisal Prep Kit</p>
-      <p class="hero-tagline">Turn your year into a crisp, evidence-based self-appraisal your manager will actually read.</p>
+      <p class="hero-tagline">Turn a whole year of work into a 3-line summary your manager will actually read, with proof behind every claim.</p>
       <p class="hero-track" id="hero-track" hidden></p>
 
       <div class="example-loader">
@@ -229,7 +244,22 @@
       <p>Runs entirely in your browser. Nothing is sent or stored by this site.</p>
       <p class="small">Helps you write; does not replace your company's process or your manager's judgement.</p>
       <p class="small">* Examples use made-up people and companies.</p>
+      <p class="creator">Built by Dhruva Rajagopal, an engineering and service delivery leader with 16 years' experience, leading a global team of 140+ across engineering and operations and reviewing their appraisals every year. Designed and built with AI pair-programming.</p>
+      <p class="creator-links">
+        <a href="https://www.linkedin.com/in/dhruva900/" target="_blank" rel="noopener noreferrer">LinkedIn<span class="visually-hidden"> (opens in a new tab)</span></a>
+        <span aria-hidden="true">·</span>
+        <a href="https://github.com/dhruva-rajagopal" target="_blank" rel="noopener noreferrer">GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>
+      </p>
     </div>
   </footer>
+
+  <!-- The demo video opens here, only once DEMO_VIDEO.available is true in content.js. -->
+  <dialog class="demo-dialog" id="demo-dialog" aria-labelledby="demo-title">
+    <div class="demo-head">
+      <h2 id="demo-title">20-second demo</h2>
+      <button type="button" class="btn btn-secondary" id="demo-close">Close</button>
+    </div>
+    <video id="demo-video" controls preload="none" playsinline></video>
+  </dialog>
 </body>
 </html>

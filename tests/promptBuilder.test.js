@@ -26,7 +26,7 @@ import {
 } from '../docs/promptBuilder.js';
 import {
   LEVELS, TRACKS, SUB_FUNCTIONS, STANDARD_SECTIONS, RECALL_GUIDE, FIELDS, WHERE_TO_FIND,
-  exampleFor, recallGuideLines, onDeviceVoice,
+  exampleFor, recallGuideLines, onDeviceVoice, TICKER_ITEMS, DEMO_VIDEO, tickerItems,
 } from '../docs/content.js';
 import { sampleFor, SAMPLE_TRACK_IDS } from '../docs/samples.js';
 
@@ -1441,5 +1441,91 @@ describe('Fixes G, H, I from Support & Run testing', () => {
       assert.ok(view.includes('Line 2: a second key result, followed by its evidence in brackets.'), p.id);
       assert.ok(!view.includes('with its proof'), p.id);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Hero and credibility: highlights ticker, demo button, creator line.
+
+describe('Hero: highlights ticker, demo button and creator line', () => {
+  const read = (file) => readFileSync(path.join(ROOT, file), 'utf8');
+  const CREATOR = "Built by Dhruva Rajagopal, an engineering and service delivery leader with 16 years' experience, leading a global team of 140+ across engineering and operations and reviewing their appraisals every year. Designed and built with AI pair-programming.";
+  const LINKS = { LinkedIn: 'https://www.linkedin.com/in/dhruva900/', GitHub: 'https://github.com/dhruva-rajagopal' };
+
+  test('the tagline is the new 3-line-summary headline, with the title and pill kept', () => {
+    const html = read('docs/index.html');
+    assert.ok(html.includes('<p class="hero-tagline">Turn a whole year of work into a 3-line summary your manager will actually read, with proof behind every claim.</p>'));
+    assert.ok(html.includes('<h1 class="hero-title">Year in Proof</h1>'));
+    assert.ok(html.includes('<p class="hero-subtitle">Appraisal Prep Kit</p>'));
+  });
+
+  test('ticker items come from content.js, in order, and are not hard-coded in the page', () => {
+    assert.deepEqual(TICKER_ITEMS.map((item) => item.text), [
+      'Free',
+      'Nothing stored: runs in your browser',
+      'Works with ChatGPT, Gemini, Claude and Copilot',
+      'Tested on 12 roles across 3 AIs',
+      'Flags missing proof instead of inventing it',
+      "Paste into your company's appraisal system or send it to your manager",
+      '▶ Watch the 20-second demo',
+    ]);
+    assert.equal(TICKER_ITEMS.at(-1).action, 'demo', 'the last item is the demo button');
+    const html = read('docs/index.html');
+    for (const item of TICKER_ITEMS) assert.ok(!html.includes(item.text), `"${item.text}" is hard-coded in index.html`);
+    const app = read('docs/app.js');
+    assert.match(app, /const items = tickerItems\(DEMO_VIDEO\);/, 'the page builds the ticker from content.js');
+  });
+
+  test('screen readers get the items once: the scrolling copy is aria-hidden and inert', () => {
+    const html = read('docs/index.html');
+    assert.match(html, /<ul class="ticker-list" id="ticker-list"><\/ul>/);
+    assert.match(html, /<ul class="ticker-list ticker-copy" id="ticker-copy" aria-hidden="true" inert><\/ul>/);
+    assert.match(html, /<button type="button" class="ticker-toggle" id="ticker-toggle">[\s\S]*?Pause highlights/, 'a visible pause/play toggle');
+  });
+
+  test('the ticker moves only without reduced motion, and pauses on hover, focus and the toggle', () => {
+    const css = read('docs/style.css');
+    // Remove every "prefers-reduced-motion: no-preference" block; no ticker motion may remain.
+    let outside = css;
+    for (let at = outside.indexOf('@media (prefers-reduced-motion: no-preference)'); at !== -1; at = outside.indexOf('@media (prefers-reduced-motion: no-preference)')) {
+      let depth = 0; let end = outside.indexOf('{', at);
+      for (; end < outside.length; end++) {
+        if (outside[end] === '{') depth++;
+        else if (outside[end] === '}' && --depth === 0) break;
+      }
+      outside = outside.slice(0, at) + outside.slice(end + 1);
+    }
+    assert.ok(!/animation\s*:/.test(outside), 'an animation runs outside "prefers-reduced-motion: no-preference"');
+    assert.match(css, /\.ticker-track \{ width: max-content; animation: ticker-scroll/);
+    for (const pause of ['.ticker-viewport:hover .ticker-track', '.ticker-viewport:focus-within .ticker-track', '.ticker.is-paused .ticker-track']) {
+      assert.ok(css.includes(pause), `missing pause rule: ${pause}`);
+    }
+    assert.match(css, /\.ticker-toggle \{\n  display: none;/, 'the toggle is hidden when nothing moves');
+  });
+
+  test('the demo button stays hidden when there is no video', () => {
+    const hasVideo = existsSync(path.join(ROOT, 'docs', 'media', 'demo.mp4'));
+    assert.equal(DEMO_VIDEO.available, hasVideo, 'DEMO_VIDEO.available must match whether docs/media/demo.mp4 exists');
+    assert.equal(DEMO_VIDEO.src, 'media/demo.mp4');
+    const demo = (items) => items.find((item) => item.action === 'demo');
+    assert.equal(demo(tickerItems({ available: false })).hidden, true, 'no video: hidden');
+    assert.equal(demo(tickerItems({ available: true })).hidden, false, 'video: shown');
+    assert.ok(tickerItems({ available: false }).filter((item) => item.hidden).length === 1, 'only the demo item is ever hidden');
+    const app = read('docs/app.js');
+    assert.match(app, /el\('li', \{ hidden: item\.hidden \}/, 'the page applies the hidden flag');
+    assert.match(app, /function openDemo\(\) \{\n  if \(!DEMO_VIDEO\.available\) return;/, 'the dialog never opens without the video');
+    assert.match(read('docs/index.html'), /media-src 'self'/, 'the video may load only from this site');
+  });
+
+  test('the creator line and links are in the footer and the README', () => {
+    const html = read('docs/index.html');
+    assert.ok(html.includes(`<p class="creator">${CREATOR}</p>`), 'footer creator line');
+    for (const [name, url] of Object.entries(LINKS)) {
+      assert.match(html, new RegExp(`<a href="${url}" target="_blank" rel="noopener[^"]*">${name}<span class="visually-hidden"> \\(opens in a new tab\\)</span></a>`), `${name} link`);
+    }
+    const readme = read('README.md');
+    assert.ok(readme.includes(CREATOR), 'README creator line');
+    for (const [name, url] of Object.entries(LINKS)) assert.ok(readme.includes(`[${name}](${url})`), `README ${name} link`);
+    assert.ok(html.includes('<p>Runs entirely in your browser. Nothing is sent or stored by this site.</p>'), 'the privacy footer stays');
   });
 });

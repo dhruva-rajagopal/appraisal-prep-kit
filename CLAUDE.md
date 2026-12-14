@@ -190,6 +190,13 @@ you paste into AI tools.
 - "💡 Where to find this" chip next to the titles of Contributions, Appreciation, People, Learning,
   One miss and Next year. It opens a small popover on hover, focus or tap; Esc closes it.
   The tip texts live in content.js.
+- News ticker: a slim dark band above the hero with neon accents (AA contrast). Its items live in
+  content.js (TICKER_ITEMS). It pauses on hover and on keyboard focus, has a visible ⏸/▶ toggle,
+  and is static under prefers-reduced-motion. Screen readers get the items once (the scrolling
+  copy is aria-hidden). The "Watch the 20-second demo" button stays hidden until
+  DEMO_VIDEO.available is true in content.js (set it when docs/media/demo.mp4 exists).
+- Footer creator line: "Built by Dhruva Rajagopal, …" with LinkedIn and GitHub links that open
+  in a new tab (rel="noopener").
 - Footer: "Runs entirely in your browser. Nothing is sent or stored by this site."
 
 ## Tests (`node --test`)

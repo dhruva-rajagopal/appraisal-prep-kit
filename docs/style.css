@@ -138,6 +138,101 @@ svg.icon {
 }
 .skip-link:focus { top: 0.5rem; }
 
+/* ---------- Highlights ticker ----------
+   A slim dark band with neon accents. Static by default (items wrap); it scrolls only under
+   prefers-reduced-motion: no-preference (see the Motion section at the end). Every colour
+   here keeps 4.5:1 or more against the band. */
+
+.ticker {
+  --band: #0b1020;
+  --neon-cyan: #22d3ee;
+  --neon-magenta: #f472d0;
+  --neon-lime: #a3e635;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--band);
+  color: #e8eefc;
+  border-bottom: 1px solid #1f2a44;
+  box-shadow: inset 0 -1px 0 rgba(34, 211, 238, 0.35);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  padding: 0.35rem 0.75rem;
+}
+.ticker-viewport { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.ticker-track { display: flex; }
+.ticker-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.15rem 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ticker-copy { display: none; }
+.ticker-list li { display: inline-flex; align-items: center; max-width: 100%; }
+.ticker-list li > * { min-width: 0; }
+.ticker-list li[hidden] { display: none; }
+.ticker-list li::before {
+  content: "✦";
+  content: "✦" / "";
+  margin: 0 0.85rem;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 6px rgba(34, 211, 238, 0.8);
+}
+.ticker-list li:nth-child(3n + 2)::before { color: var(--neon-magenta); text-shadow: 0 0 6px rgba(244, 114, 208, 0.8); }
+.ticker-list li:nth-child(3n)::before { color: var(--neon-lime); text-shadow: 0 0 6px rgba(163, 230, 53, 0.8); }
+.ticker-demo {
+  font: inherit;
+  font-weight: 700;
+  color: var(--neon-lime);
+  background: transparent;
+  border: 1px solid var(--neon-lime);
+  border-radius: 999px;
+  padding: 0.1rem 0.7rem;
+  min-height: 1.75rem;
+  cursor: pointer;
+}
+.ticker-demo:hover { background: rgba(163, 230, 53, 0.12); }
+.ticker-toggle {
+  display: none; /* shown only when the ticker moves */
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  font: inherit;
+  color: var(--neon-cyan);
+  background: transparent;
+  border: 1px solid var(--neon-cyan);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.ticker-toggle:hover { background: rgba(34, 211, 238, 0.12); }
+.ticker :focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
+@media (forced-colors: active) {
+  .ticker-list li::before { color: CanvasText; text-shadow: none; }
+  .ticker-demo, .ticker-toggle { border-color: ButtonText; color: ButtonText; }
+}
+
+/* ---------- Demo video dialog (used once docs/media/demo.mp4 exists) ---------- */
+
+.demo-dialog {
+  width: min(46rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+}
+.demo-dialog::backdrop { background: rgba(10, 5, 40, 0.7); }
+.demo-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 0.75rem; }
+.demo-head h2 { margin: 0; font-size: 1.2rem; }
+.demo-dialog video { width: 100%; height: auto; display: block; border-radius: var(--radius-sm); background: #000; }
+
 /* ---------- Hero ---------- */
 
 .hero {
@@ -740,6 +835,8 @@ meter { width: 10rem; height: 1rem; }
 
 .site-footer { border-top: 1px solid var(--border); margin-top: 2rem; padding: 1.25rem 0 2rem; color: var(--muted); }
 .site-footer p { margin: 0.25rem 0; }
+.site-footer .creator { margin-top: 0.9rem; max-width: 46rem; }
+.creator-links a { font-weight: 600; }
 .small { font-size: 0.9rem; }
 
 @media (max-width: 30rem) {
@@ -759,4 +856,20 @@ meter { width: 10rem; height: 1rem; }
   .flow-step:hover { transform: translateY(-3px); box-shadow: 0 14px 30px -12px rgba(10, 5, 40, 0.7); }
   .tile-option:hover .tile { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
   .hero, .hero-subtitle, .flow-icon { transition: background 300ms ease, color 300ms ease, border-color 300ms ease; }
+
+  /* The ticker scrolls: two identical lists move left by one list's width, then loop.
+     It pauses on hover, on keyboard focus inside it, and with the ⏸/▶ toggle. */
+  .ticker-toggle { display: inline-flex; }
+  .ticker-copy { display: flex; }
+  .ticker-list { flex-wrap: nowrap; justify-content: flex-start; }
+  .ticker-list li { white-space: nowrap; max-width: none; }
+  .ticker-track { width: max-content; animation: ticker-scroll 45s linear infinite; }
+  .ticker-viewport:hover .ticker-track,
+  .ticker-viewport:focus-within .ticker-track,
+  .ticker.is-paused .ticker-track { animation-play-state: paused; }
+}
+
+@keyframes ticker-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
