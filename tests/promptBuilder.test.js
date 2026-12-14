@@ -27,6 +27,7 @@ import {
 import {
   LEVELS, TRACKS, SUB_FUNCTIONS, STANDARD_SECTIONS, RECALL_GUIDE, FIELDS, WHERE_TO_FIND,
   exampleFor, recallGuideLines, onDeviceVoice, TICKER_ITEMS, DEMO_VIDEO, VOICE_TIP,
+  NO_CONTRIBUTIONS_ERROR, FEW_CONTRIBUTIONS_NOTE,
 } from '../docs/content.js';
 import { sampleFor, SAMPLE_TRACK_IDS } from '../docs/samples.js';
 
@@ -446,16 +447,18 @@ describe('Check 7: missing required fields give a clear error, not a broken prom
     expectError(input, 'level', /not recognised/);
   });
 
-  test('at least 3 contributions in total', () => {
+  test('at least 1 contribution in total', () => {
     const input = base();
-    input.contributions = input.contributions.slice(0, 2);
-    expectError(input, 'contributions', /at least 3 contributions in total \(you have 2\)/);
+    input.contributions = [];
+    expectError(input, 'contributions', /^Add at least one contribution\. You can put up to 3 in any quarter\.$/);
   });
 
-  test('blank contribution rows are ignored, so they do not count towards the 3', () => {
+  test('blank contribution rows are ignored, so they do not count towards the minimum', () => {
     const input = base();
-    input.contributions = [...input.contributions.slice(0, 2), { quarter: 'Q3', what: ' ', result: '', evidence: '' }];
-    expectError(input, 'contributions', /you have 2/);
+    input.contributions = [{ quarter: 'Q1', what: ' ', result: '', evidence: '' }, { quarter: 'Q3', what: '', result: '  ', evidence: '' }];
+    const result = buildPrompt(input);
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((e) => e.field === 'contributions' && e.message === NO_CONTRIBUTIONS_ERROR), JSON.stringify(result.errors));
   });
 
   test('"What I did" is required for each contribution', () => {
@@ -911,25 +914,26 @@ describe('Skipped quarters', () => {
     assert.ok(result.warnings.some((w) => w.startsWith(`Q2 is skipped, so its ${q2.length} contributions were left out`)), result.warnings.join(' | '));
   });
 
-  test('the at-least-3 rule still applies, and skipped contributions do not count', () => {
+  test('skipped contributions do not count: 1 left builds with the note', () => {
     const input = clone(persona('1').input);
-    const counts = Object.fromEntries(['Q1', 'Q2', 'Q3'].map((q) => [q, input.contributions.filter((c) => c.quarter === q).length]));
-    input.skippedQuarters = ['Q1', 'Q2', 'Q3'].filter((q) => counts[q] > 0).slice(0, 2).map((quarter) => ({ quarter, reason: '' }));
-    const kept = input.contributions.filter((c) => !input.skippedQuarters.some((s) => s.quarter === c.quarter)).length;
-    assert.ok(kept < 3, 'test setup: fewer than 3 contributions are left');
+    const keep = input.contributions.find((c) => c.quarter === 'Q4') ?? input.contributions[0];
+    const others = ['Q1', 'Q2', 'Q3', 'Q4'].filter((q) => q !== keep.quarter);
+    input.contributions = [keep, ...input.contributions.filter((c) => c.quarter !== keep.quarter)];
+    input.skippedQuarters = others.map((quarter) => ({ quarter, reason: '' }));
     const result = buildPrompt(input);
-    assert.equal(result.ok, false);
-    assert.equal(result.prompt, null);
-    const error = result.errors.find((e) => e.field === 'contributions');
-    assert.match(error.message, new RegExp(`Add at least 3 contributions in total \\(you have ${kept}\\)\\. Contributions in skipped quarters do not count`));
+    assert.equal(result.ok, true, JSON.stringify(result.errors));
+    assert.deepEqual(result.notes, [FEW_CONTRIBUTIONS_NOTE]);
+    assert.ok(result.prompt.includes(keep.what));
   });
 
-  test('skipping every quarter gives the at-least-3 error, not a broken prompt', () => {
+  test('skipping every quarter gives the at-least-one error, not a broken prompt', () => {
     const input = clone(persona('1').input);
     input.skippedQuarters = ['Q1', 'Q2', 'Q3', 'Q4'].map((quarter) => ({ quarter, reason: '' }));
     const result = buildPrompt(input);
     assert.equal(result.ok, false);
-    assert.ok(result.errors.some((e) => /Add at least 3 contributions in total \(you have 0\)/.test(e.message)));
+    assert.equal(result.prompt, null);
+    const error = result.errors.find((e) => e.field === 'contributions');
+    assert.match(error.message, /^Add at least one contribution\. You can put up to 3 in any quarter\. Contributions in skipped quarters do not count; \d+ (is|are) left out\.$/);
   });
 
   test('skipped quarters are read leniently: case, plain strings, repeats and unknown quarters', () => {
@@ -1721,5 +1725,85 @@ describe('Mobile polish', () => {
     assert.ok(claude.includes('at least 16px text'));
     assert.ok(claude.includes('44 × 44px tap area'));
     assert.ok(claude.includes('"Tip: tap ⛶ for full screen or rotate\n  your phone."'));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The minimum-contributions rule is a warning, not a block (counts contributions, not quarters).
+
+describe('Minimum contributions: at least 1 required, a note under 3', () => {
+  const read = (file) => readFileSync(path.join(ROOT, file), 'utf8');
+  const withContributions = (items) => {
+    const input = clone(persona('2').input);
+    input.contributions = items;
+    input.skippedQuarters = [];
+    return input;
+  };
+  const item = (quarter, n) => ({ quarter, what: `Shipped change ${quarter}-${n}.`, result: 'Fewer errors.', evidence: `Ticket ${quarter}-${n}` });
+
+  test('the texts are exactly as specified', () => {
+    assert.equal(NO_CONTRIBUTIONS_ERROR, 'Add at least one contribution. You can put up to 3 in any quarter.');
+    assert.equal(FEW_CONTRIBUTIONS_NOTE, 'Managers usually expect at least 3 contributions. You can add up to 3 in any one quarter. Add more if you can, or use this prompt as it is.');
+  });
+
+  test('0 contributions is an error, with no prompt', () => {
+    const result = buildPrompt(withContributions([]));
+    assert.equal(result.ok, false);
+    assert.equal(result.prompt, null);
+    assert.deepEqual(result.notes, []);
+    assert.ok(result.errors.some((e) => e.field === 'contributions' && e.message === NO_CONTRIBUTIONS_ERROR));
+  });
+
+  test('1 contribution builds the prompt, with the note', () => {
+    const result = buildPrompt(withContributions([item('Q2', 1)]));
+    assert.equal(result.ok, true, JSON.stringify(result.errors));
+    assert.ok(result.prompt.includes('Shipped change Q2-1.'));
+    assert.deepEqual(result.notes, [FEW_CONTRIBUTIONS_NOTE]);
+    assert.ok(!result.warnings.includes(FEW_CONTRIBUTIONS_NOTE), 'a note, not a warning');
+    assert.ok(!result.prompt.includes('Managers usually expect'), 'the note is for the person, not part of the prompt');
+  });
+
+  test('2 contributions build the prompt, with the note', () => {
+    const result = buildPrompt(withContributions([item('Q1', 1), item('Q3', 1)]));
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.notes, [FEW_CONTRIBUTIONS_NOTE]);
+  });
+
+  test('3 contributions in one quarter build the prompt, with no note', () => {
+    const result = buildPrompt(withContributions([item('Q4', 1), item('Q4', 2), item('Q4', 3)]));
+    assert.equal(result.ok, true, JSON.stringify(result.errors));
+    assert.deepEqual(result.notes, []);
+    for (const n of [1, 2, 3]) assert.ok(result.prompt.includes(`Shipped change Q4-${n}.`));
+  });
+
+  test('every golden persona (3 or more contributions) builds with no note', () => {
+    for (const p of personas) assert.deepEqual(build(p.input).notes, [], p.id);
+  });
+
+  test('the page shows notes above the output, separate from warnings', () => {
+    const html = read('docs/index.html');
+    const output = html.slice(html.indexOf('<section id="output"'), html.indexOf('</section>', html.indexOf('<section id="output"')));
+    assert.match(output, /<div id="notes" class="notice notice-info" hidden><\/div>/);
+    assert.ok(output.indexOf('id="notes"') < output.indexOf('id="prompt-text"'), 'the note sits above the prompt');
+    const app = read('docs/app.js');
+    assert.match(app, /notes\.replaceChildren\(\.\.\.result\.notes\.map\(\(n\) => el\('p', \{ text: n \}\)\)\);/);
+    assert.match(app, /notes\.hidden = result\.notes\.length === 0;/);
+    assert.ok(!app.includes('Managers usually expect'), 'the note text lives in content.js');
+  });
+
+  test('the hint says it counts contributions, not quarters', () => {
+    const html = read('docs/index.html');
+    assert.ok(html.includes('Up to 3 per quarter. Aim for at least 3 in total; they can all be in one quarter.'));
+    for (const file of ['docs/index.html', 'docs/app.js', 'docs/content.js', 'docs/promptBuilder.js', 'README.md', 'CLAUDE.md']) {
+      assert.ok(!/At least 3 in total are required|at-least-3 rule/.test(read(file)), `${file}: old wording`);
+    }
+  });
+
+  test('CLAUDE.md Inputs describe the new rule', () => {
+    const claude = read('CLAUDE.md').replace(/\s+/g, ' ');
+    assert.ok(claude.includes('At least 1 in total is required'));
+    assert.ok(claude.includes('"Add at least one contribution. You can put up to 3 in any quarter."'));
+    assert.ok(claude.includes(`"${FEW_CONTRIBUTIONS_NOTE}"`));
+    assert.ok(claude.includes('"Up to 3 per quarter. Aim for at least 3 in total; they can all be in one quarter."'));
   });
 });

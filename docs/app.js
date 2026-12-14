@@ -911,6 +911,9 @@ function onBuild(event) {
   $('#prompt-text').value = result.prompt;
   $('#output-evidence').textContent = evidenceMeterText(result.gaps);
   $('#output-chars').textContent = `${result.prompt.length.toLocaleString('en')} characters`;
+  const notes = $('#notes'); // non-blocking advice, such as fewer than 3 contributions
+  notes.replaceChildren(...result.notes.map((n) => el('p', { text: n })));
+  notes.hidden = result.notes.length === 0;
   const warnings = $('#warnings');
   warnings.replaceChildren(...result.warnings.map((w) => el('p', { text: w })));
   warnings.hidden = result.warnings.length === 0;

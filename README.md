@@ -120,7 +120,7 @@ quarter isn't counted as a gap.
 
 ## Testing
 
-**175 automated tests pass** (`npm test`, Node's built-in test runner, no dependencies). They check:
+**184 automated tests pass** (`npm test`, Node's built-in test runner, no dependencies). They check:
 
 - **6 fictional personas** covering all 4 levels and all 5 tracks (two of them in Internal
   Functions). Each gets the right level emphasis and track metrics.

@@ -85,13 +85,19 @@ The example changes with the selected track.
    descriptions such as "a European retail client"); tone (formal or plain); length
    (short or standard).
 4. **Recall guide:** a collapsible panel shown before the quarterly section (text below).
-5. **Contributions by quarter (Q1–Q4):** up to 3 per quarter. At least 3 in total are required.
+5. **Contributions by quarter (Q1–Q4):** up to 3 per quarter. The minimum counts contributions,
+   not quarters: they can all be in one quarter. At least 1 in total is required (0 gives the
+   error "Add at least one contribution. You can put up to 3 in any quarter."). With 1 or 2 the
+   prompt still builds, with a non-blocking note above the output: "Managers usually expect at
+   least 3 contributions. You can add up to 3 in any one quarter. Add more if you can, or use
+   this prompt as it is." The hint under the section title says "Up to 3 per quarter. Aim for
+   at least 3 in total; they can all be in one quarter."
    Fields: What I did* (1–2 lines); Result (with a number if possible); Evidence (where it
    is proven: email date, ticket ID, document, dashboard); optional Situation / challenge.
    Each quarter has a "Skip this quarter" switch with an optional reason (for example joined
    mid-year, leave). A skipped quarter collapses and its contributions are left out. It is not
    counted as a gap in "Before you submit", and the prompt says "Q2: skipped (reason)".
-   The at-least-3 rule still applies.
+   Contributions in skipped quarters do not count towards the minimum or the note.
 6. **Appreciation:** quarter, from (role, name optional), for what, evidence.
 7. **People:** mentoring, hiring or knowledge sharing: when, who (role or count), how, result, evidence (optional).
 8. **Learning:** certifications (name, date, evidence: credential ID or link), skills learned and where they were applied.

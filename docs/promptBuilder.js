@@ -14,6 +14,9 @@ import {
   OTHER_SUB_FUNCTION_ID,
   MAX_CONTRIBUTIONS_PER_QUARTER,
   MIN_CONTRIBUTIONS_TOTAL,
+  RECOMMENDED_CONTRIBUTIONS_TOTAL,
+  NO_CONTRIBUTIONS_ERROR,
+  FEW_CONTRIBUTIONS_NOTE,
 } from './content.js';
 
 // Word budget: base = 300 words × weight, kept between 40 and 150 words.
@@ -377,7 +380,7 @@ export function validateInput(input) {
     const leftOut = data.leftOut.length > 0
       ? ` Contributions in skipped quarters do not count; ${data.leftOut.length} ${data.leftOut.length === 1 ? 'is' : 'are'} left out.`
       : '';
-    add('contributions', `Add at least ${MIN_CONTRIBUTIONS_TOTAL} contributions in total (you have ${data.contributions.length}).${leftOut}`);
+    add('contributions', `${NO_CONTRIBUTIONS_ERROR}${leftOut}`);
   }
 
   return errors;
@@ -509,11 +512,12 @@ function peopleLine(item) {
 }
 
 // Builds the prompt. Never throws on bad input: returns { ok: false, errors } instead.
-// On success returns { ok: true, prompt, warnings, budgets, gaps, errors: [] }.
+// On success returns { ok: true, prompt, warnings, notes, budgets, gaps, errors: [] }.
+// `notes` are friendly, non-blocking advice (fewer than 3 contributions); `warnings` flag input problems.
 export function buildPrompt(input) {
   const errors = validateInput(input);
   if (errors.length > 0) {
-    return { ok: false, errors, warnings: [], prompt: null, budgets: null, gaps: null };
+    return { ok: false, errors, warnings: [], notes: [], prompt: null, budgets: null, gaps: null };
   }
 
   const data = normalise(input);
@@ -707,6 +711,7 @@ export function buildPrompt(input) {
     ok: true,
     errors: [],
     warnings,
+    notes: data.contributions.length < RECOMMENDED_CONTRIBUTIONS_TOTAL ? [FEW_CONTRIBUTIONS_NOTE] : [],
     prompt: out.join('\n'),
     budgets,
     gaps,

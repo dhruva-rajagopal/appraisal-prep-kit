@@ -116,7 +116,13 @@ export const REVIEW_PERIODS = [
 ];
 
 export const MAX_CONTRIBUTIONS_PER_QUARTER = 3;
-export const MIN_CONTRIBUTIONS_TOTAL = 3;
+// The minimum counts contributions, not quarters: all of them can be in one quarter.
+// At least 1 is required. With fewer than 3 the prompt still builds, with a note above it.
+export const MIN_CONTRIBUTIONS_TOTAL = 1;
+export const RECOMMENDED_CONTRIBUTIONS_TOTAL = 3;
+export const NO_CONTRIBUTIONS_ERROR = 'Add at least one contribution. You can put up to 3 in any quarter.';
+export const FEW_CONTRIBUTIONS_NOTE =
+  'Managers usually expect at least 3 contributions. You can add up to 3 in any one quarter. Add more if you can, or use this prompt as it is.';
 
 // Field labels, short hints (ⓘ) and one example each.
 // `examples` (instead of `example`) means the example changes with the selected track.
