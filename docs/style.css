@@ -255,6 +255,28 @@ svg.icon {
 }
 .demo-close:hover { background: var(--accent-soft); border-color: var(--accent); }
 .demo-dialog video { width: 100%; height: auto; display: block; border-radius: var(--radius-sm); background: #000; }
+.demo-tip { display: none; margin: 0.6rem 0 0; font-size: 0.93rem; color: var(--muted); text-align: center; }
+/* Phones: the video uses the full screen width, with small side margins only. */
+@media (max-width: 640px) {
+  .demo-dialog { width: calc(100vw - 0.5rem); max-width: calc(100vw - 0.5rem); padding: 0.75rem 0; }
+  .demo-head, .demo-tip { padding: 0 0.75rem; }
+  .demo-dialog video { border-radius: 0; }
+}
+
+/* ---------- Touch screens only: phone tips ----------
+   The voice tip (under the first text box of each form section) and the demo's full-screen tip
+   are hidden unless the main pointer is a finger. */
+.voice-tip { display: none; margin: 0.35rem 0 0; font-size: 0.9rem; color: var(--muted); }
+@media (hover: none) and (pointer: coarse) {
+  .voice-tip, .demo-tip { display: block; }
+}
+
+/* Screens under 768px: every field's text is at least 16px, so iPhone Safari does not zoom in on
+   tap. !important on purpose: this floor must win over smaller sizes set for particular fields
+   (the Listen speed choice and the prompt box). */
+@media (max-width: 767.98px) {
+  input, textarea, select { font-size: max(16px, 1rem) !important; }
+}
 
 /* ---------- Hero ---------- */
 
@@ -681,9 +703,13 @@ fieldset[aria-invalid="true"] .tiles { outline: 2px solid var(--danger); outline
   font: inherit; font-size: 0.95rem; line-height: 1; cursor: pointer;
 }
 .hint-toggle[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); }
+/* Touch screens: the ⓘ keeps its 28px look but gets an invisible 44 × 44px tap area. */
 @media (pointer: coarse) {
   .hint-toggle { position: relative; }
-  .hint-toggle::after { content: ""; position: absolute; inset: -0.6rem; }
+  .hint-toggle::after {
+    content: ""; position: absolute; top: 50%; left: 50%;
+    width: 44px; height: 44px; transform: translate(-50%, -50%);
+  }
 }
 .hint { margin: 0 0 0.45rem; padding: 0.5rem 0.75rem; background: var(--info-soft); border-radius: var(--radius-sm); font-size: 0.93rem; }
 .hint p { margin: 0.1rem 0; }

@@ -26,7 +26,7 @@ import {
 } from '../docs/promptBuilder.js';
 import {
   LEVELS, TRACKS, SUB_FUNCTIONS, STANDARD_SECTIONS, RECALL_GUIDE, FIELDS, WHERE_TO_FIND,
-  exampleFor, recallGuideLines, onDeviceVoice, TICKER_ITEMS, DEMO_VIDEO,
+  exampleFor, recallGuideLines, onDeviceVoice, TICKER_ITEMS, DEMO_VIDEO, VOICE_TIP,
 } from '../docs/content.js';
 import { sampleFor, SAMPLE_TRACK_IDS } from '../docs/samples.js';
 
@@ -1435,10 +1435,10 @@ describe('Fixes G, H, I from Support & Run testing', () => {
     }
   });
 
-  test('I. manager view line 2 is a second key result followed by its evidence in brackets', () => {
+  test('I. manager view line 2 is a second key result followed by its evidence in brackets (wording from fix K)', () => {
     for (const p of personas) {
       const view = between(build(p.input).prompt, '**30-second manager view:**', '2. **Section by section**');
-      assert.ok(view.includes('Line 2: a second key result, followed by its evidence in brackets.'), p.id);
+      assert.ok(view.includes("Line 2: one second key result only (not two joined together), followed by only that result's evidence in brackets."), p.id);
       assert.ok(!view.includes('with its proof'), p.id);
     }
   });
@@ -1469,7 +1469,7 @@ describe('Hero: highlights ticker, demo button, disclaimer and creator card', ()
       'Free',
       'Nothing stored: runs in your browser',
       'Works with ChatGPT, Gemini, Claude and Copilot',
-      'Tested on 12 roles across 3 AIs',
+      'Tested on 20 roles across 3 AIs',
       'Flags missing proof instead of inventing it',
       "Paste into your company's appraisal system or send it to your manager",
     ]);
@@ -1548,7 +1548,7 @@ describe('Hero: highlights ticker, demo button, disclaimer and creator card', ()
     assert.ok(card.includes(`<p class="creator-role">${CREATOR_LINES[1]}</p>`));
     assert.ok(card.includes(`<p class="creator-about">${CREATOR_LINES[2]}</p>`));
     for (const [name, url] of Object.entries(LINKS)) {
-      assert.match(card, new RegExp(`<a class="pill-link" href="${url}" target="_blank" rel="noopener[^"]*">${name}<span class="visually-hidden"> \\(opens in a new tab\\)</span></a>`), `${name} pill link`);
+      assert.match(card, new RegExp(`<a class="pill-link" href="${url}" target="_blank" rel="noopener noreferrer">${name}<span class="visually-hidden"> \\(opens in a new tab\\)</span></a>`), `${name} pill link`);
     }
     const css = read('docs/style.css');
     assert.match(css, /\.creator-card \{[^}]*text-align: center;/, 'everything centred');
@@ -1611,5 +1611,115 @@ describe('Demo video', () => {
   test('CLAUDE.md and the README mention the demo', () => {
     assert.match(read('CLAUDE.md'), /- Demo video \(docs\/media\/demo\.mp4/);
     assert.ok(read('README.md').includes('**[▶ 30-second demo](https://dhruva-rajagopal.github.io/appraisal-prep-kit/)**'));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Fixes J and K, from Delivery & Management and Internal Functions testing.
+
+describe('Fixes J and K', () => {
+  test('J. no outcome-judging words unless the user used them', () => {
+    for (const p of personas) {
+      assert.ok(build(p.input).prompt.includes("Don't add words that judge the outcome (smooth, seamless, successful, successfully, significant, major) unless I used them."), p.id);
+    }
+  });
+
+  test('K. manager view line 2 is one result only, with only that result\'s evidence', () => {
+    for (const p of personas) {
+      const view = between(build(p.input).prompt, '**30-second manager view:**', '2. **Section by section**');
+      assert.ok(view.includes("Line 2: one second key result only (not two joined together), followed by only that result's evidence in brackets."), p.id);
+      assert.ok(!view.includes('Line 2: a second key result, followed by its evidence'), `${p.id}: old wording`);
+      assert.equal((view.match(/^\s+Line \d:/gm) ?? []).length, 3, `${p.id}: still exactly 3 lines`);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Mobile polish, from a 375px test of the live page.
+
+describe('Mobile polish', () => {
+  const read = (file) => readFileSync(path.join(ROOT, file), 'utf8');
+  const css = () => read('docs/style.css');
+  const code = (file) => read(file).replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  // The body of the first @media block whose query matches, or '' when there is none.
+  const mediaBlock = (sheet, query) => {
+    const start = sheet.search(query);
+    if (start < 0) return '';
+    let depth = 0;
+    for (let i = sheet.indexOf('{', start); i < sheet.length; i++) {
+      if (sheet[i] === '{') depth++;
+      else if (sheet[i] === '}' && --depth === 0) return sheet.slice(start, i + 1);
+    }
+    return '';
+  };
+
+  test('1. fields use at least 16px text on screens under 768px', () => {
+    const block = mediaBlock(css(), /@media \(max-width: 767\.98px\)/);
+    assert.ok(block, 'a max-width: 767.98px media block');
+    assert.match(block, /input, textarea, select \{ font-size: max\(16px, 1rem\) !important; \}/);
+  });
+
+  test('2. each ⓘ hint keeps its 28px look with a 44 × 44px tap area on touch screens', () => {
+    const sheet = css();
+    assert.match(sheet, /\.hint-toggle \{[^}]*width: 1\.75rem; height: 1\.75rem;/, '28px button');
+    const block = mediaBlock(sheet, /@media \(pointer: coarse\) \{\s*\.hint-toggle/);
+    assert.match(block, /\.hint-toggle \{ position: relative; \}/);
+    assert.match(block, /\.hint-toggle::after \{[^}]*content: "";[^}]*position: absolute;[^}]*width: 44px; height: 44px; transform: translate\(-50%, -50%\);/);
+  });
+
+  test('3. the demo video is full width on phones, with a full-screen tip under it on touch screens', () => {
+    const html = read('docs/index.html');
+    const dialog = html.slice(html.indexOf('<dialog class="demo-dialog"'), html.indexOf('</dialog>'));
+    assert.match(dialog, /<\/video>\s*<p class="demo-tip">Tip: tap ⛶ for full screen or rotate your phone\.<\/p>\s*$/, 'one line right under the video');
+    const sheet = css();
+    assert.match(sheet, /\.demo-tip \{ display: none;/, 'hidden by default');
+    const phone = mediaBlock(sheet, /@media \(max-width: 640px\) \{\s*\.demo-dialog/);
+    assert.match(phone, /\.demo-dialog \{ width: calc\(100vw - 0\.5rem\); max-width: calc\(100vw - 0\.5rem\); padding: 0\.75rem 0; \}/);
+    assert.match(mediaBlock(sheet, /@media \(hover: none\) and \(pointer: coarse\)/), /\.voice-tip, \.demo-tip \{ display: block; \}/, 'shown only on touch screens');
+  });
+
+  test('4a. the voice tip text lives in content.js, and app.js uses it (not hard-coded in the page)', () => {
+    assert.equal(VOICE_TIP, '🎤 Tip: tap the mic on your phone keyboard to speak instead of typing.');
+    const app = read('docs/app.js');
+    assert.match(app, /^\s+VOICE_TIP,$/m, 'imported from content.js');
+    assert.match(app, /el\('p', \{ className: 'voice-tip', text: VOICE_TIP \}\)/);
+    assert.ok(!app.includes('tap the mic'), 'not hard-coded in app.js');
+    assert.ok(!read('docs/index.html').includes('tap the mic'), 'not hard-coded in index.html');
+    assert.match(app, /^  initVoiceTips\(\); \/\/ after the first rows exist\n\}\n\ninit\(\);/m, 'started at the end of init(), once the rows exist');
+  });
+
+  test('4b. one voice tip per section, right under its first visible text box', () => {
+    const app = read('docs/app.js');
+    const place = app.slice(app.indexOf('function placeVoiceTips()'), app.indexOf('\n}\n', app.indexOf('function placeVoiceTips()')));
+    assert.match(app, /const TEXT_BOX = 'input\[type="text"\], textarea';/);
+    assert.match(place, /for \(const section of \$\$\('section\.card', form\)\)/, 'each form section');
+    assert.match(place, /\.find\(\(control\) => !control\.closest\('\[hidden\]'\)\)/, 'first visible text box (a skipped quarter hides its rows)');
+    assert.match(place, /let tip = \$\('\.voice-tip', section\);/, 'reuses the one tip of the section');
+    assert.match(place, /box\.after\(tip\);/, 'placed right under the box');
+  });
+
+  test('4c. the voice tip shows only on touch screens', () => {
+    const sheet = css();
+    assert.match(sheet, /\.voice-tip \{ display: none;/, 'hidden by default (mouse and keyboard)');
+    const touch = mediaBlock(sheet, /@media \(hover: none\) and \(pointer: coarse\)/);
+    assert.match(touch, /\.voice-tip, \.demo-tip \{ display: block; \}/, 'shown only in the touch media query');
+    const shown = [...sheet.matchAll(/\.voice-tip[^{]*\{[^}]*display: (?!none)/g)].map((m) => m.index);
+    for (const at of shown) assert.ok(touch.includes(sheet.slice(at, at + 40)), 'every rule that shows the tip is inside the touch query');
+  });
+
+  test('4d. no microphone or speech-recognition API anywhere in docs/', () => {
+    for (const file of ['docs/app.js', 'docs/content.js', 'docs/promptBuilder.js', 'docs/samples.js', 'docs/index.html']) {
+      assert.ok(!/getUserMedia|SpeechRecognition|webkitSpeechRecognition|mediaDevices|MediaRecorder/.test(code(file)), file);
+    }
+    assert.match(read('docs/index.html'), /default-src 'none'/, 'the CSP still allows nothing by default');
+  });
+
+  test('CLAUDE.md Page features mention the mobile polish and the voice tip', () => {
+    const claude = read('CLAUDE.md');
+    assert.ok(claude.includes('"🎤 Tip: tap the mic on your phone keyboard to speak instead of typing."'));
+    assert.ok(claude.includes('content.js (VOICE_TIP)'));
+    assert.ok(claude.includes('at least 16px text'));
+    assert.ok(claude.includes('44 × 44px tap area'));
+    assert.ok(claude.includes('"Tip: tap ⛶ for full screen or rotate\n  your phone."'));
   });
 });

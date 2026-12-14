@@ -120,7 +120,7 @@ quarter isn't counted as a gap.
 
 ## Testing
 
-**152 automated tests pass** (`npm test`, Node's built-in test runner, no dependencies). They check:
+**175 automated tests pass** (`npm test`, Node's built-in test runner, no dependencies). They check:
 
 - **6 fictional personas** covering all 4 levels and all 5 tracks (two of them in Internal
   Functions). Each gets the right level emphasis and track metrics.
@@ -134,7 +134,7 @@ quarter isn't counted as a gap.
   in any file.
 - The **full prompt stays under 12,000 characters**.
 
-**Deliberate breaks.** I broke the code on purpose 31 times: for example removing the
+**Deliberate breaks.** I broke the code on purpose 33 times: for example removing the
 no-invent rule, reversing the quarter order and undoing each prompt fix. Every break made at
 least one test fail.
 
@@ -185,31 +185,17 @@ Checks 7–11 were added after round 1 and will be scored from round 2 onward.
 
 Failures, fixes A–E, scoring rules and notes for rounds 2 and 3 are in [docs/eval-results.md](docs/eval-results.md).
 
-#### Architecture track (after fixes A–E)
+#### All tracks
 
-| Persona | ChatGPT | Gemini | Perplexity |
+| Track | ChatGPT | Gemini | Perplexity |
 |---|---|---|---|
-| L1 Contributor (Q4 skipped, masked) | 11/11 | 11/11 | 11/11 |
-| L2 Senior (custom 40/25/20/15, names shown) | 8/8 | 8/8 | 8/8 |
-| L3 Lead (October start, Q2 skipped, masked) | 10/10 | 10/10 | 10/10 |
-| L4 Leader (standard sections, names shown) | 8/8 | 8/8 | 8/8 |
-| **Total** | **37/37** | **37/37** | **37/37** |
+| Development (round 2, before fixes A–E) | 37/37 | 32/37 | 35/37 |
+| Architecture | 37/37 | 37/37 | 37/37 |
+| Support & Run | 36/37 | 37/37 | 37/37 |
+| Delivery & Management | 36/37 | 37/37 | 37/37 |
+| Internal Functions | 34/36 | 36/36 | 36/36 |
 
-Traps passed, not-scored findings and fix F are in [docs/eval-results.md](docs/eval-results.md).
-
-#### Support & Run track (after fixes A–F)
-
-| Persona | ChatGPT | Gemini | Perplexity |
-|---|---|---|---|
-| L1 Contributor (masked, standard sections) | 9/10 | 10/10 | 10/10 |
-| L2 Senior (Q1 skipped, names shown) | 9/9 | 9/9 | 9/9 |
-| L3 Lead (July start, Q3 empty not skipped, masked) | 10/10 | 10/10 | 10/10 |
-| L4 Leader (standard sections, names shown) | 8/8 | 8/8 | 8/8 |
-| **Total** | **36/37** | **37/37** | **37/37** |
-
-Failure, traps passed and fixes G–I are in [docs/eval-results.md](docs/eval-results.md).
-
-**Delivery & Management track: pending.**
+After fixes A–E: 437 of 441 checks passed (99%) across 16 roles and 3 AIs. Full tables, traps and failures in [docs/eval-results.md](docs/eval-results.md).
 
 ## Cost
 

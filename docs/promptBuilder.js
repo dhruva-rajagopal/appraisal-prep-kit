@@ -577,6 +577,7 @@ export function buildPrompt(input) {
     "Keep each result exactly as strong as I stated it (e.g. 'fell' must not become 'eliminated'). Do not calculate new figures such as percentages; quote mine.",
     'The Situation is background only. Never claim it was solved, removed or ended unless my Result says so.',
     'State the miss exactly as I wrote it. Do not soften it, excuse it, or reframe it as a strength.',
+    "Don't add words that judge the outcome (smooth, seamless, successful, successfully, significant, major) unless I used them.",
   ];
   if (!data.preferences.mentionClientNames) {
     rules.push('Mask client names: do not name any client. Replace every client name with a neutral description, such as "a European retail client".');
@@ -606,7 +607,7 @@ export function buildPrompt(input) {
   line('## Output format');
   partLine('**30-second manager view:** exactly 3 lines.');
   line('   Line 1: who I am and my biggest result.');
-  line('   Line 2: a second key result, followed by its evidence in brackets.');
+  line("   Line 2: one second key result only (not two joined together), followed by only that result's evidence in brackets.");
   line('   Line 3: what I will do next year.');
   partLine(`**Section by section**, in my form's order below, up to ${maxBullets} bullets each (fewer when inputs are thin). Each bullet ends with (Evidence: …), or (Evidence: ${ADD_EVIDENCE_TAG}) if I gave none; goal, skill and miss bullets take no evidence tag. Word budget per section:`);
   budgets.sections.forEach((section) =>

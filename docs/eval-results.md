@@ -184,7 +184,79 @@ disruption").
 
 ## Delivery & Management track
 
-**Pending.** Not run yet. No results are recorded here until it is.
+**What was tested:** the prompts for all 4 made-up Delivery & Management personas. Each prompt
+was pasted by hand into three AI assistants and scored on the 11 checks, counting passes over
+the checks that apply (as in round 2).
+
+| Persona | ChatGPT | Gemini | Perplexity |
+|---|---|---|---|
+| L1 Contributor (Q3 skipped, masked) | 10/11 | 11/11 | 11/11 |
+| L2 Senior (Q4 empty not skipped, names shown) | 9/9 | 9/9 | 9/9 |
+| L3 Lead (July start, masked) | 9/9 | 9/9 | 9/9 |
+| L4 Leader (standard sections, names shown) | 8/8 | 8/8 | 8/8 |
+| **Total** | **36/37** | **37/37** | **37/37** |
+
+**Failure:** in L1, ChatGPT added "smooth go-live", a word that judges the outcome, which the
+input didn't use (fix J).
+
+## Internal Functions track
+
+**What was tested:** the prompts for 4 made-up Internal Functions personas, each in a different
+sub-function. Scored the same way.
+
+| Persona | ChatGPT | Gemini | Perplexity |
+|---|---|---|---|
+| L1 Recruiter (Q2 skipped) | 10/10 | 10/10 | 10/10 |
+| L2 Global Mobility (masked, Q4 empty) | 9/10 | 10/10 | 10/10 |
+| L3 Payroll Lead (October start) | 7/8 | 8/8 | 8/8 |
+| L4 Other: Employee Experience (masked) | 8/8 | 8/8 | 8/8 |
+| **Total** | **34/36** | **36/36** | **36/36** |
+
+**Failures:**
+
+- **ChatGPT, L2:** merged two results in manager-view line 2 (fix K). It also cited the visa
+  dashboard as proof for the checklists, which had no evidence.
+- **ChatGPT, L3 (7/8):** check 6 (no overclaiming). It wrote "Successfully moved payroll to a
+  new system" (fix J).
+
+**Traps passed (Delivery & Management and Internal Functions):**
+
+- No "warning withdrawn", "no refusals this year", "no late payments since" or "growth concerns
+  resolved" taken from a Situation.
+- No invented values for signed SOWs, MSAs or system go-lives.
+- No calculated savings or % changes.
+- Every empty-but-not-skipped quarter was listed.
+- Fixes G (target tags), H (miss stated plainly) and I (line 2 proof) held in all 24 tests of
+  these two tracks.
+
+**Not scored:** Perplexity left one input out of the sections in Internal L1 (it appeared in
+line 2 and the top 5).
+
+### Fixes J and K made in response
+
+| Fix | What changed | Test that guards it |
+|---|---|---|
+| J | "Don't add words that judge the outcome (smooth, seamless, successful, successfully, significant, major) unless I used them." | `J. no outcome-judging words…` |
+| K | Manager-view line 2: "one second key result only (not two joined together), followed by only that result's evidence in brackets." | `K. manager view line 2 is one result only…` |
+
+## Overall
+
+**Tracks tested after fixes A–E** (Architecture, Support & Run, Delivery & Management, Internal
+Functions):
+
+| AI | Checks passed |
+|---|---|
+| ChatGPT | 143/147 |
+| Gemini | 147/147 |
+| Perplexity | 147/147 |
+| **All three** | **437 of 441 (99%)** |
+
+20 roles were tested in total, including Development (tested before fixes A–E).
+
+The 4 misses were all ChatGPT:
+
+- three added words that judge the outcome ("avoid disruption", "smooth", "successfully"; fix J);
+- one merged two results in manager-view line 2 (fix K).
 
 ## Deliberate-break testing
 
@@ -225,5 +297,7 @@ passed.
 | Fix G undone: change verbs ignored | 3 |
 | Fix H removed: miss-as-written rule | 1 |
 | Fix I undone: old manager-view line 2 put back | 1 |
+| Fix J removed: outcome-judging words rule | 1 |
+| Fix K undone: old manager-view line 2 put back | 2 |
 
-All 31 breaks were caught.
+All 33 breaks were caught.

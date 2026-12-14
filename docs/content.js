@@ -327,7 +327,14 @@ export const TICKER_ITEMS = [
   { text: 'Free' },
   { text: 'Nothing stored: runs in your browser' },
   { text: 'Works with ChatGPT, Gemini, Claude and Copilot' },
-  { text: 'Tested on 12 roles across 3 AIs' },
+  { text: 'Tested on 20 roles across 3 AIs' },
   { text: 'Flags missing proof instead of inventing it' },
   { text: "Paste into your company's appraisal system or send it to your manager" },
 ];
+
+// ---------- Voice tip (touch screens only) ----------
+
+// Shown under the first text box of each form section, on touch screens only (the CSS shows it
+// under "(hover: none) and (pointer: coarse)"). It points to the phone keyboard's own mic:
+// the page itself never uses the microphone or any speech-recognition API.
+export const VOICE_TIP = '🎤 Tip: tap the mic on your phone keyboard to speak instead of typing.';

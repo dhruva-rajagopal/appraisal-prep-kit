@@ -22,6 +22,7 @@ import {
   onDeviceVoice,
   DEMO_VIDEO,
   TICKER_ITEMS,
+  VOICE_TIP,
 } from './content.js';
 import {
   buildPrompt,
@@ -1294,6 +1295,41 @@ function resetDemo() {
   video.load();
 }
 
+// ---------- voice tip (touch screens only) ----------
+
+// Keeps one VOICE_TIP line under the first visible text box of each form section. Rows can be
+// added or removed and a skipped quarter hides its rows, so the tip follows the first box.
+// The CSS shows the tips only on touch screens. The page never uses the microphone or any
+// speech-recognition API: the tip points to the phone keyboard's own mic.
+const TEXT_BOX = 'input[type="text"], textarea';
+
+function placeVoiceTips() {
+  for (const section of $$('section.card', form)) {
+    const box = $$(TEXT_BOX, section).find((control) => !control.closest('[hidden]'));
+    let tip = $('.voice-tip', section);
+    if (!box) {
+      if (tip) tip.remove();
+      continue;
+    }
+    if (tip && tip.previousElementSibling === box) continue;
+    if (!tip) tip = el('p', { className: 'voice-tip', text: VOICE_TIP });
+    box.after(tip);
+  }
+}
+
+function initVoiceTips() {
+  placeVoiceTips();
+  let queued = false;
+  new MutationObserver(() => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      placeVoiceTips();
+    });
+  }).observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+}
+
 // The creator card's gold highlight glows once when it scrolls into view, then stays lit.
 // The glow is a CSS animation that runs only without reduced motion; with reduced motion
 // (or no IntersectionObserver) the card is simply lit.
@@ -1364,6 +1400,7 @@ function init() {
   } else {
     applyInput({});
   }
+  initVoiceTips(); // after the first rows exist
 }
 
 init();

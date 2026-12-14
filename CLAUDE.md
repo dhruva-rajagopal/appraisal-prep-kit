@@ -145,6 +145,8 @@ you paste into AI tools.
     user's Result says so.
   - State the miss exactly as the user wrote it. Do not soften it, excuse it, or reframe it as
     a strength.
+  - Don't add words that judge the outcome (smooth, seamless, successful, successfully,
+    significant, major) unless the user used them.
   - Mask client names when the user chose No.
   - Impact first, active voice, no buzzwords (for example "synergy", "passionate", "rockstar").
   - Do not repeat the same achievement across sections. Use each input ID in one section
@@ -157,8 +159,9 @@ you paste into AI tools.
   - A skipped quarter is not a gap. The pre-filled "Before you submit" block does not list
     skipped quarters.
 - Output format:
-  1. **30-second manager view:** exactly 3 lines: who I am and my biggest result; a second
-     key result, followed by its evidence in brackets; what I will do next year.
+  1. **30-second manager view:** exactly 3 lines: who I am and my biggest result; one second
+     key result only (not two joined together), followed by only that result's evidence in
+     brackets; what I will do next year.
   2. **Section by section** in the user's form order, with the bullet limit above. Each bullet
      ends with `(Evidence: …)`, except goal, skill and miss bullets. Word budget per section is proportional to its weightage:
      base = 300 words × weight; minimum 40 words, maximum 150 words.
@@ -202,12 +205,20 @@ you paste into AI tools.
   that button. No autoplay; normal video controls; playsinline; a poster frame
   (docs/media/demo-poster.jpg). A short text description for screen readers. Closing the
   dialog (✕, Esc or clicking outside) pauses and resets the video. Loads only from this site
-  (CSP media-src 'self').
+  (CSP media-src 'self'). On phones the video uses the full screen width (small side margins
+  only), and on touch screens one line under it says "Tip: tap ⛶ for full screen or rotate
+  your phone."
+- Mobile: on screens under 768px, inputs, textareas and selects use at least 16px text, so
+  iPhone Safari does not zoom in on tap. On touch screens each ⓘ hint button keeps its 28px look
+  but has an invisible 44 × 44px tap area.
+- Voice tip: on touch screens only, a small line under the first text box of each section:
+  "🎤 Tip: tap the mic on your phone keyboard to speak instead of typing." The text lives in
+  content.js (VOICE_TIP). The page itself uses no microphone or speech-recognition API.
 - Footer disclaimer, as its own paragraph: "Disclaimer: Year in Proof is a free writing aid. …
   The creator accepts no responsibility for how the text is used or for any outcome."
 - Footer creator card: centred, soft gold highlight. "Built by Dhruva Rajagopal" (bold, larger);
   "Engineering and Service Delivery Leader · 16 years' experience"; "Leading a global team of
-  140+ …"; LinkedIn and GitHub as centred pill buttons that open in a new tab (rel="noopener").
+  140+ …"; LinkedIn and GitHub as centred pill buttons that open in a new tab (rel="noopener noreferrer").
   The highlight glows once when the card scrolls into view (IntersectionObserver), then stays
   lit; no animation under prefers-reduced-motion.
 - Footer: "Runs entirely in your browser. Nothing is sent or stored by this site."
