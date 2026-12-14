@@ -178,8 +178,6 @@ skipped or a section is empty.
 | L4 Leader | 8/8 | 7/8 | 8/8 |
 | **Total** | **37/37** | **32/37** | **35/37** |
 
-Round 1 (L1 only, 6 checks): ChatGPT 4/6, Gemini 3/6, Perplexity 6/6.
-
 **What went wrong:** Gemini (all 4) and Perplexity (L1) tagged next-year goals `[add evidence]`. Gemini
 and Perplexity treated the L2 Situation as solved ("no more weekend outages"). Not scored, but
 found: ChatGPT and Perplexity dropped the certification when the form had no Learning section
