@@ -193,14 +193,7 @@ Failures, fixes A–E, scoring rules and notes for rounds 2 and 3 are in [docs/e
 | L4 Leader (standard sections, names shown) | 8/8 | 8/8 | 8/8 |
 | **Total** | **37/37** | **37/37** | **37/37** |
 
-**Traps passed:** no "complaints stopped" or "no outages since" taken from Situations; no
-percentages from USD 9,000 → 5,500; no value for board-approved items; the uncredentialed
-certification flagged and the credentialed one not. **Not scored:** Gemini added `[add target]`
-to goals that already had targets (all 4), ChatGPT missed one `[add date]` (L1), and Perplexity
-described a masked client as "food retail" instead of "food".
-
-**Fix F in response:** F1, a goal with a number, count, deliverable or certification already has
-a target. F2, the prompt pre-lists goals with no date in "Before you submit".
+Traps passed, not-scored findings and fix F are in [docs/eval-results.md](docs/eval-results.md).
 
 #### Support & Run track (after fixes A–F)
 
