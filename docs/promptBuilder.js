@@ -383,13 +383,30 @@ export function validateInput(input) {
   return errors;
 }
 
+// ---------- goal dates ----------
+
+// A goal counts as dated when it mentions a quarter (Q1–Q4), a month, a year (2027, FY27),
+// or "by" followed by a time word ("by year-end", "by the end of the quarter", "by mid-year").
+// "by half" is not a date: "half" alone is an amount, not a time.
+const QUARTER_WORD = /\bQ[1-4]\b/i;
+const MONTH_WORD = /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?/i;
+const MAY_MONTH = /\bMay\b/; // capital M only, so the verb "may" does not count
+const YEAR_WORD = /\b(?:19|20)\d{2}\b|\bFY\s?\d{2,4}\b/i;
+const BY_TIME_WORD = /\bby\s+(?:the\s+)?(?:end\s+of\s+(?:the\s+)?|start\s+of\s+(?:the\s+)?|mid[-\s]?|next\s+|this\s+)?(?:year(?:[-\s]end)?|year-end|quarter(?:[-\s]end)?|month(?:[-\s]end)?|week|h[12]|half[-\s]year|spring|summer|autumn|fall|winter)\b/i;
+
+export function goalHasDate(goal) {
+  const value = text(goal);
+  return [QUARTER_WORD, MONTH_WORD, MAY_MONTH, YEAR_WORD, BY_TIME_WORD].some((pattern) => pattern.test(value));
+}
+
 // ---------- evidence gaps ----------
 
 // Lists items (contributions, appreciation, people and certifications) with no evidence, and
 // quarters with no input. Labels are the item's full text, never shortened. Next-year goals,
-// skills and the miss never take evidence, so they are never listed here.
+// skills and the miss never take evidence, so they are never listed here. Next-year goals with
+// no date are listed separately, in undatedGoals.
 // A skipped quarter is not a gap: it is listed in skippedQuarters, never in emptyQuarters.
-// Returns { total, withEvidence, missing: [{ id, quarter, kind, label }], emptyQuarters, skippedQuarters }.
+// Returns { total, withEvidence, missing: [{ id, quarter, kind, label }], emptyQuarters, skippedQuarters, undatedGoals }.
 export function evidenceGaps(input) {
   const data = normalise(input);
   const { byQuarter, appreciationNoQuarter, peopleWholeYear, certifications } = withIds(data);
@@ -427,7 +444,9 @@ export function evidenceGaps(input) {
   });
   const skipped = [...data.skipped].map(([quarter, reason]) => ({ quarter, reason }));
 
-  return { total: items.length, withEvidence: items.length - missing.length, missing, emptyQuarters, skippedQuarters: skipped };
+  const undatedGoals = data.nextYear.goals.filter((goal) => !goalHasDate(goal));
+
+  return { total: items.length, withEvidence: items.length - missing.length, missing, emptyQuarters, skippedQuarters: skipped, undatedGoals };
 }
 
 // Text for the page's evidence meter, e.g. "9 of 12 items have evidence".
@@ -530,6 +549,7 @@ export function buildPrompt(input) {
   const rules = [
     'Use only the facts I give below. Never invent numbers, names, dates or achievements. If something is missing, leave it out or flag it; do not guess.',
     `Never add dates, years, deadlines or targets I didn't give. If a next-year goal has no date or target, write ${ADD_DATE_TAG} or ${ADD_TARGET_TAG}.`,
+    `A goal that already has a number, percentage, count, named deliverable or certification already has a target. Write ${ADD_TARGET_TAG} only when a goal has no measurable outcome (e.g. 'progress toward a role').`,
     `Tag any claim without evidence ${ADD_EVIDENCE_TAG}. Keep the claim, but never make up proof for it.`,
     `Next-year goals, skills learned and the miss never take an evidence tag. Goal bullets do not end with (Evidence: …); show ${ADD_DATE_TAG} or ${ADD_TARGET_TAG} inline only where one is missing. Never list goals, skills or the miss under items with no evidence.`,
     "Use evidence only exactly as I wrote it for that item. Never reuse one item's evidence for another, and never invent a generic label such as 'Certification'.",
@@ -583,6 +603,12 @@ export function buildPrompt(input) {
     gaps.missing.forEach((item) => line(`   - [${item.id}] ${item.label}`));
   } else {
     line('   Items with no evidence yet: none in my inputs.');
+  }
+  if (gaps.undatedGoals.length > 0) {
+    line(`   Goals with no date yet (write ${ADD_DATE_TAG} for each):`);
+    gaps.undatedGoals.forEach((goal) => line(`   - ${goal}`));
+  } else if (data.nextYear.goals.length > 0) {
+    line('   Goals with no date yet: none in my inputs.');
   }
   line(`   Quarters with no input: ${gaps.emptyQuarters.length > 0 ? gaps.emptyQuarters.join(', ') : 'none'}.`);
   line();

@@ -118,7 +118,7 @@ quarter isn't counted as a gap.
 
 ## Testing
 
-**139 automated tests pass** (`npm test`, Node's built-in test runner, no dependencies). They check:
+**144 automated tests pass** (`npm test`, Node's built-in test runner, no dependencies). They check:
 
 - **6 fictional personas** covering all 4 levels and all 5 tracks (two of them in Internal
   Functions). Each gets the right level emphasis and track metrics.
@@ -132,7 +132,7 @@ quarter isn't counted as a gap.
   in any file.
 - The **full prompt stays under 12,000 characters**.
 
-**Deliberate breaks.** I broke the code on purpose 21 times: for example removing the
+**Deliberate breaks.** I broke the code on purpose 25 times: for example removing the
 no-invent rule, reversing the quarter order and undoing each prompt fix. Every break made at
 least one test fail.
 
@@ -206,7 +206,26 @@ all 4 round-2 tests. Gemini no longer claims the Situation was solved (fix C). *
 Gemini adds `[add target]` to goals that are already measurable, and certifications land in the
 closest section when the form has no Learning section.
 
-**Architecture track: pending.**
+#### Architecture track (after fixes A–E)
+
+| Persona | ChatGPT | Gemini | Perplexity |
+|---|---|---|---|
+| L1 Contributor (Q4 skipped, masked) | 11/11 | 11/11 | 11/11 |
+| L2 Senior (custom 40/25/20/15, names shown) | 8/8 | 8/8 | 8/8 |
+| L3 Lead (October start, Q2 skipped, masked) | 10/10 | 10/10 | 10/10 |
+| L4 Leader (standard sections, names shown) | 8/8 | 8/8 | 8/8 |
+| **Total** | **37/37** | **37/37** | **37/37** |
+
+**Traps passed:** no "complaints stopped" or "no outages since" taken from Situations; no
+percentages from USD 9,000 → 5,500; no value for board-approved items; the uncredentialed
+certification flagged and the credentialed one not. **Not scored:** Gemini added `[add target]`
+to goals that already had targets (all 4), ChatGPT missed one `[add date]` (L1), and Perplexity
+described a masked client as "food retail" instead of "food".
+
+**Fix F in response:** F1, a goal with a number, count, deliverable or certification already has
+a target. F2, the prompt pre-lists goals with no date in "Before you submit".
+
+**Support & Run track: pending.**
 
 ## Cost
 

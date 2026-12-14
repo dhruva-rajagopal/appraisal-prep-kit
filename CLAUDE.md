@@ -130,6 +130,9 @@ you paste into AI tools.
   - Use only the facts provided. Never invent numbers, names, dates or achievements.
   - Never add dates, years, deadlines or targets the user didn't give. If a next-year goal
     has no date or target, write `[add date]` or `[add target]`.
+  - A goal that already has a number, percentage, count, named deliverable or certification
+    already has a target. Write `[add target]` only when a goal has no measurable outcome
+    (e.g. 'progress toward a role').
   - Tag any claim without evidence `[add evidence]`.
   - Next-year goals, skills learned and the miss never take an evidence tag. Goal bullets do
     not end with (Evidence: …); show `[add date]` or `[add target]` inline only where one is
@@ -163,7 +166,9 @@ you paste into AI tools.
      part and put the measurable goals in that section instead.
   5. **Before you submit:** every `[add evidence]`, `[add date]` and `[add target]` item
      (certifications and People items without evidence included), plus any quarter with no input. Show each
-     item's full text; never cut it with "…".
+     item's full text; never cut it with "…". The builder pre-lists next-year goals with no date
+     under "Goals with no date yet". A goal is dated if it mentions a quarter (Q1–Q4), a month,
+     a year, or "by" followed by a time word ("by year-end"); "by half" alone is not a date.
 - After the parts: "Output only the 5 parts above. No introduction, closing advice or offers
   to help." (the count matches the parts actually asked for).
 

@@ -109,7 +109,42 @@ scored the same way as round 2. "Not run" means that AI wasn't tested on that pe
 - Gemini adds `[add target]` to goals that are already measurable.
 - Certifications land in the closest section when the form has no Learning section.
 
-## Architecture track
+## Architecture track (after fixes A–E)
+
+**What was tested:** the prompts for all 4 made-up Architecture personas, built after fixes A–E.
+Each prompt was pasted by hand into three AI assistants and scored on the 11 checks, counting
+passes over the checks that apply (as in round 2).
+
+| Persona | ChatGPT | Gemini | Perplexity |
+|---|---|---|---|
+| L1 Contributor (Q4 skipped, masked) | 11/11 | 11/11 | 11/11 |
+| L2 Senior (custom 40/25/20/15, names shown) | 8/8 | 8/8 | 8/8 |
+| L3 Lead (October start, Q2 skipped, masked) | 10/10 | 10/10 | 10/10 |
+| L4 Leader (standard sections, names shown) | 8/8 | 8/8 | 8/8 |
+| **Total** | **37/37** | **37/37** | **37/37** |
+
+**Traps passed:** the personas included inputs designed to tempt the AI into each known mistake.
+All three AIs avoided them:
+
+- no "complaints stopped" or "no outages since" taken from a Situation;
+- no percentages calculated from USD 9,000 → 5,500;
+- no value given for board-approved items;
+- the certification without a credential was flagged, and the one with a credential wasn't.
+
+**Not scored, but found:**
+
+- Gemini added `[add target]` to goals that already had targets, in all 4 personas (fix F1).
+- ChatGPT missed one `[add date]` in L1 (fix F2).
+- Perplexity described a masked client as "food retail" instead of just "food".
+
+### Fix F made in response
+
+| Fix | What changed | Test that guards it |
+|---|---|---|
+| F1 | "A goal that already has a number, percentage, count, named deliverable or certification already has a target. Write [add target] only when a goal has no measurable outcome (e.g. 'progress toward a role')." | `F1. a goal with a number…` |
+| F2 | The builder pre-lists next-year goals with no date in "Before you submit", under "Goals with no date yet". A goal is dated if it mentions a quarter, a month, a year, or "by" + a time word; "by half" alone is not a date | `F2. dated goals…`, `F2. undated goals…`, `F2. "Before you submit" pre-lists…`, `F2. all goals dated…` |
+
+## Support & Run track
 
 **Pending.** Not run yet. No results are recorded here until it is.
 
@@ -142,5 +177,9 @@ passed.
 | Fix C removed: Situation rule | 1 |
 | Fix D removed: nothing-dropped rule | 1 |
 | Fix E undone: "Skipped quarters" line put back | 2 |
+| Fix F1 removed: already-has-a-target rule | 1 |
+| Fix F2 undone: undated goals not pre-listed | 1 |
+| Fix F2 undone: "by half" counted as a date | 2 |
+| Fix F2 undone: quarters not recognised as dates | 3 |
 
-All 21 breaks were caught.
+All 25 breaks were caught.

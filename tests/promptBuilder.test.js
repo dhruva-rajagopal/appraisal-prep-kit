@@ -21,6 +21,7 @@ import {
   validateInput,
   profileChoices,
   skippedQuarters,
+  goalHasDate,
 } from '../docs/promptBuilder.js';
 import {
   LEVELS, TRACKS, SUB_FUNCTIONS, STANDARD_SECTIONS, RECALL_GUIDE, FIELDS, WHERE_TO_FIND,
@@ -1190,9 +1191,10 @@ describe('Round 2 fixes from real AI testing', () => {
     assert.ok(between(prompt, '## Output format', '## My inputs').includes('where one is missing, inline; no evidence tag'), 'goal instructions say no evidence tag');
     const gaps = evidenceGaps(input);
     for (const item of gaps.missing) assert.ok(['contribution', 'appreciation', 'people', 'certification'].includes(item.kind), item.kind);
-    const checklist = checklistOf(prompt);
+    // Undated goals have their own list (fix F2), so look only at the no-evidence list.
+    const noEvidence = between(checklistOf(prompt), 'Items with no evidence yet', 'Goals with no date yet');
     for (const text of ['Lead the payments re-platform', 'Terraform modules', 'Shipped the export feature a sprint late.']) {
-      assert.ok(!checklist.includes(text), `"${text}" must not be listed as missing evidence`);
+      assert.ok(!noEvidence.includes(text), `"${text}" must not be listed as missing evidence`);
     }
   });
 
@@ -1244,5 +1246,82 @@ describe('Round 2 fixes from real AI testing', () => {
     assert.ok(prompt.includes('A quarter marked "skipped" is not a gap: I had nothing to report for it. Do not list it in "Before you submit" and do not fill it with anything.'));
     assert.ok(prompt.includes('Q4: skipped (Parental leave).'), 'the quarter itself still says it was skipped');
     assert.deepEqual(evidenceGaps(input).emptyQuarters, []);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Fix F, from Architecture-track testing.
+
+describe('Fix F: goal targets and goal dates', () => {
+  test('F1. a goal with a number, count, deliverable or certification already has a target', () => {
+    for (const p of personas) {
+      assert.ok(build(p.input).prompt.includes("A goal that already has a number, percentage, count, named deliverable or certification already has a target. Write [add target] only when a goal has no measurable outcome (e.g. 'progress toward a role')."), p.id);
+    }
+  });
+
+  test('F2. dated goals: a quarter, a month, a year, or "by" + a time word', () => {
+    for (const goal of [
+      'Cut P2 MTTR from 4 h to 2 h by Q3',
+      'Publish 2 more reference designs in q4',
+      'Pass the cloud architect exam in March',
+      'Launch the design forum by Sep.',
+      'Hand over the runbook in May',
+      'Reach 95% SLA in 2027',
+      'Close all audit findings in FY27',
+      'Retire the legacy queue by year-end',
+      'Retire the legacy queue by end of year',
+      'Mentor 2 engineers by the end of the quarter',
+      'Ship the API gateway by mid-year',
+      'Move reporting to the new platform by H2',
+      'Cut cloud spend by half by Q4', // edge: "by half" is an amount, but Q4 is a date
+    ]) {
+      assert.equal(goalHasDate(goal), true, goal);
+    }
+  });
+
+  test('F2. undated goals: no quarter, month, year or "by" + time word', () => {
+    for (const goal of [
+      'Cut cloud spend by half', // edge: "by half" alone is not a date
+      'Reduce review time by 2 days',
+      'Cut defects by 20%',
+      'Own one feature end to end',
+      'Decrease escalations by a third', // "Dec" inside a word is not December
+      'Make progress toward a lead architect role',
+      'Run a marketing-style demo day', // "mar" inside a word is not March
+      'I may take on the platform guild', // lower-case "may" is a verb, not May
+      'Qualify 3 vendors for the new stack', // "Q" inside a word is not a quarter
+      '',
+    ]) {
+      assert.equal(goalHasDate(goal), false, goal);
+    }
+  });
+
+  test('F2. "Before you submit" pre-lists goals with no date, in full, and not dated ones', () => {
+    const input = clone(persona('3').input);
+    input.nextYear.goals = [
+      'Publish 2 more reusable reference designs by Q3',
+      'Cut cloud spend by half',
+      'Make progress toward a lead architect role',
+    ];
+    const gaps = evidenceGaps(input);
+    assert.deepEqual(gaps.undatedGoals, ['Cut cloud spend by half', 'Make progress toward a lead architect role']);
+    const { prompt } = build(input);
+    const checklist = between(prompt, '**Before you submit:**', '## My inputs');
+    const goalsBlock = between(checklist, 'Goals with no date yet', 'Quarters with no input');
+    assert.ok(goalsBlock.includes('Goals with no date yet (write [add date] for each):'));
+    assert.ok(goalsBlock.includes('   - Cut cloud spend by half\n'));
+    assert.ok(goalsBlock.includes('   - Make progress toward a lead architect role\n'));
+    assert.ok(!goalsBlock.includes('reference designs by Q3'), 'a dated goal is not listed');
+    // Goals never count as evidence items (fix A): the meter is unchanged.
+    const noGoals = evidenceGaps({ ...input, nextYear: { ...input.nextYear, goals: [] } });
+    assert.equal(gaps.total, noGoals.total);
+  });
+
+  test('F2. all goals dated says "none"; no goals at all adds no goals line', () => {
+    const input = clone(persona('3').input);
+    input.nextYear.goals = ['Publish 2 more reusable reference designs by Q3'];
+    assert.ok(build(input).prompt.includes('   Goals with no date yet: none in my inputs.'));
+    input.nextYear.goals = [];
+    assert.ok(!build(input).prompt.includes('Goals with no date yet'));
   });
 });
