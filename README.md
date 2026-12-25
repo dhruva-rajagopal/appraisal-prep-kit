@@ -247,4 +247,4 @@ Leading a global team of 140+ across engineering and operations, and reviewing t
 
 [LinkedIn](https://www.linkedin.com/in/dhruva900/) · [GitHub](https://github.com/dhruva-rajagopal)
 
-Also by the same author: [ai-dispatch-desk](https://github.com/dhruva-rajagopal/ai-dispatch-desk) and [cert-lifecycle-agent](https://github.com/dhruva-rajagopal/cert-lifecycle-agent).
+Also by the same author: [more AI tools you can try](https://dhruva-rajagopal.github.io).
